@@ -1,0 +1,62 @@
+<div class="page-content fade-in">
+  <div class="container">
+    <header class="page-header">
+      <button class="btn btn-ghost btn-icon-sm" (click)="voltar()">←</button>
+      <h1 class="page-title">{{ isEdit ? 'Editar Material' : 'Novo Material' }}</h1>
+      <div style="width:36px"></div>
+    </header>
+
+    <div *ngIf="loadingData" class="empty-state" style="padding:var(--space-8)">
+      <div class="skeleton skeleton-text" style="width:200px"></div>
+      <div class="skeleton skeleton-text" style="width:150px"></div>
+    </div>
+
+    <form *ngIf="!loadingData" [formGroup]="form" (ngSubmit)="onSubmit()">
+      <div class="form-group">
+        <label class="form-label" for="nome">Nome do material</label>
+        <input id="nome" type="text" class="form-control" formControlName="nome"
+               placeholder="Ex: Cobre, Alumínio, PET"
+               [class.is-invalid]="form.get('nome')?.touched && form.get('nome')?.invalid">
+        <span class="form-error" *ngIf="form.get('nome')?.touched && form.get('nome')?.hasError('required')">
+          Nome é obrigatório
+        </span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Unidade de medida</label>
+        <div class="toggle-group">
+          <button type="button" class="toggle-btn"
+                  [class.active]="form.get('unidadeMedida')?.value === 'KG'"
+                  (click)="form.patchValue({unidadeMedida: 'KG'})">
+            kg (peso)
+          </button>
+          <button type="button" class="toggle-btn"
+                  [class.active]="form.get('unidadeMedida')?.value === 'UN'"
+                  (click)="form.patchValue({unidadeMedida: 'UN'})">
+            un (unidades)
+          </button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="preco">Preço unitário (R$)</label>
+        <input id="preco" type="number" class="form-control" formControlName="preco"
+               placeholder="0.00" min="0" step="0.01" inputmode="decimal"
+               [class.is-invalid]="form.get('preco')?.touched && form.get('preco')?.invalid">
+        <span class="form-error" *ngIf="form.get('preco')?.touched && form.get('preco')?.hasError('required')">
+          Preço é obrigatório
+        </span>
+        <span class="form-error" *ngIf="form.get('preco')?.touched && form.get('preco')?.hasError('min')">
+          Preço não pode ser negativo
+        </span>
+      </div>
+
+      <div style="margin-top:var(--space-8)">
+        <button type="submit" class="btn btn-primary btn-block btn-lg"
+                [disabled]="form.invalid || loading">
+          {{ loading ? 'Salvando...' : (isEdit ? 'Salvar alterações' : 'Cadastrar material') }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

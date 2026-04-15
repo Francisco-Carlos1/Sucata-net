@@ -1,0 +1,144 @@
+<div class="page-content fade-in">
+  <div class="container">
+    <!-- Header -->
+    <header class="dash-header">
+      <div>
+        <h1 class="dash-greeting">SUCATA.net</h1>
+        <p class="dash-user">Olá, {{ auth.user?.nome }} 👋</p>
+      </div>
+      <button class="btn btn-ghost btn-icon-sm" (click)="auth.logout()" title="Sair">🚪</button>
+    </header>
+
+    <!-- Loading -->
+    <ng-container *ngIf="loading">
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+    </ng-container>
+
+    <!-- Error -->
+    <div *ngIf="error && !loading" class="empty-state">
+      <div class="empty-state-icon">⚠️</div>
+      <p class="empty-state-title">Erro ao carregar</p>
+      <p class="empty-state-text">Não foi possível carregar o dashboard.</p>
+      <button class="btn btn-primary" (click)="loadData()">Tentar novamente</button>
+    </div>
+
+    <!-- Content -->
+    <ng-container *ngIf="data && !loading">
+      <!-- Summary Cards -->
+      <div class="summary-row" style="margin-bottom: var(--space-3);">
+        <div class="card summary-card" style="width:100%">
+          <div class="summary-value">{{ data.totalMateriais }}</div>
+          <div class="summary-label">Materiais Cadastrados</div>
+        </div>
+      </div>
+      <div class="summary-row" *ngIf="data.valorTotalEstoque !== undefined">
+        <div class="card summary-card">
+          <div class="summary-value" style="color: var(--color-primary); font-size: 1.25rem;">{{ data.valorTotalEstoque | currency:'BRL' }}</div>
+          <div class="summary-label">Total em Estoque</div>
+        </div>
+        <div class="card summary-card">
+          <div class="summary-value" style="font-size: 1.25rem;">{{ data.precoMedioMateriais | currency:'BRL' }}</div>
+          <div class="summary-label">Preço Médio unit.</div>
+        </div>
+      </div>
+
+      <!-- Quick Access Materials -->
+      <ng-container *ngIf="materiais.length > 0">
+        <div class="section-header" style="margin-top:var(--space-6)">
+          <h2 class="section-title">Acesso Rápido</h2>
+        </div>
+        <div class="material-card card" *ngFor="let m of materiais">
+          <div class="card-body">
+            <div class="mat-row">
+              <div class="mat-info">
+                <span class="mat-name">{{ m.nome }}</span>
+                <div>
+                  <span style="font-size: 1.1rem; font-weight: 700; color: var(--color-primary);">
+                    {{ formatQty(m.quantidadeAtual) }} <span style="font-size: 0.9rem; font-weight: 500; color: var(--color-text-secondary);">{{ m.unidadeMedida === 'KG' ? 'kg' : 'un' }}</span>
+                  </span>
+                  <span style="font-size: 0.85rem; color: var(--color-text-muted); margin-left: 8px;">
+                     ( {{ m.preco | currency:'BRL' }} / {{ m.unidadeMedida === 'KG' ? 'kg' : 'un' }} )
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div class="mat-actions" style="display: flex; gap: var(--space-2); margin-top: var(--space-3);">
+              <button class="btn btn-outline" style="flex: 1; font-weight: 600;" (click)="openSheet(m, 'ENTRADA')">
+                <span style="font-size: 1.2rem; margin-right: 4px;">+</span> Entrada
+              </button>
+              <button class="btn" style="flex: 1; color: var(--color-danger); border: 1px solid var(--color-danger); background: transparent; font-weight: 600;" (click)="openSheet(m, 'SAIDA')">
+                <span style="font-size: 1.2rem; margin-right: 4px;">−</span> Saída
+              </button>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- Recent Movements -->
+      <div class="section-header" style="margin-top:var(--space-6)">
+        <h2 class="section-title">Últimas movimentações</h2>
+        <a routerLink="/historico" class="section-link">Ver tudo</a>
+      </div>
+
+      <div *ngIf="data.ultimasMovimentacoes.length === 0" class="empty-state" style="padding:var(--space-8) 0">
+        <p class="empty-state-text">Nenhuma movimentação registrada ainda.</p>
+      </div>
+
+      <div class="mov-list">
+        <div class="mov-item" *ngFor="let mov of data.ultimasMovimentacoes.slice(0, 5)">
+          <span class="mov-icon" [ngClass]="getMovClass(mov.tipo)">{{ getMovIcon(mov.tipo) }}</span>
+          <div class="mov-details">
+            <span class="mov-label">{{ getMovLabel(mov.tipo) }} · {{ mov.materialNome }}</span>
+            <span class="mov-time">{{ timeAgo(mov.createdAt) }} · {{ mov.usuarioNome }}</span>
+          </div>
+          <span class="mov-qty" [ngClass]="getMovClass(mov.tipo)">
+            {{ mov.tipo === 'ENTRADA' || mov.tipo === 'AJUSTE_POSITIVO' ? '+' : '−' }}{{ formatQty(mov.quantidade) }} {{ mov.materialUnidade }}
+          </span>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+</div>
+
+<!-- Movement Bottom Sheet -->
+<div class="sheet-overlay" *ngIf="showSheet" (click)="closeSheet()"></div>
+<div class="sheet" *ngIf="showSheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-body">
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-5);">
+      <h3 class="sheet-title" style="margin-bottom: 0;">{{ sheetType === 'ENTRADA' ? 'Entrada' : 'Saída' }}</h3>
+      <div style="text-align: right;">
+        <div style="font-size: var(--font-size-sm); color: var(--color-text-secondary);">Atual: {{ sheetMaterial?.nome }}</div>
+        <div style="font-size: var(--font-size-xl); font-weight: 700; color: var(--color-primary);">{{ formatQty(sheetMaterial?.quantidadeAtual || 0) }} <span style="font-size: 1rem; color: var(--color-text-secondary);">{{ sheetMaterial?.unidadeMedida === 'KG' ? 'kg' : 'un' }}</span></div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Quantidade ({{ sheetMaterial?.unidadeMedida === 'KG' ? 'kg' : 'un' }})</label>
+      <input type="number" class="form-control" inputmode="decimal"
+             [(ngModel)]="sheetQuantity" placeholder="0" step="0.01" min="0.01" autofocus>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Observação (opcional)</label>
+      <input type="text" class="form-control" [(ngModel)]="sheetObs" placeholder="Ex: Lote do fornecedor X">
+    </div>
+
+    <div class="sheet-preview" *ngIf="sheetQuantity && sheetMaterial">
+      <span>Estoque atual: {{ formatQty(sheetMaterial.quantidadeAtual) }}</span>
+      <span>→ Após: {{ sheetType === 'ENTRADA'
+        ? formatQty(sheetMaterial.quantidadeAtual + (+sheetQuantity))
+        : formatQty(sheetMaterial.quantidadeAtual - (+sheetQuantity)) }}</span>
+    </div>
+
+    <button class="btn btn-block btn-lg"
+            [class.btn-primary]="sheetType === 'ENTRADA'"
+            [class.btn-danger]="sheetType === 'SAIDA'"
+            [disabled]="!sheetQuantity || +sheetQuantity <= 0 || sheetLoading"
+            (click)="submitMovement()">
+      {{ sheetLoading ? 'Registrando...' : (sheetType === 'ENTRADA' ? 'Confirmar Entrada' : 'Confirmar Saída') }}
+    </button>
+  </div>
+</div>

@@ -1,0 +1,50 @@
+package com.sucatanet.api.domain.model;
+
+import jakarta.persistence.*;
+import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "movimentacao_estoque")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class MovimentacaoEstoque {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "material_id", nullable = false)
+    private Material material;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "usuario_id", nullable = false)
+    private Usuario usuario;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private TipoMovimentacao tipo;
+
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal quantidade;
+
+    @Column(name = "quantidade_anterior", nullable = false, precision = 12, scale = 2)
+    private BigDecimal quantidadeAnterior;
+
+    @Column(name = "quantidade_posterior", nullable = false, precision = 12, scale = 2)
+    private BigDecimal quantidadePosterior;
+
+    @Column(length = 500)
+    private String observacao;
+
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+}

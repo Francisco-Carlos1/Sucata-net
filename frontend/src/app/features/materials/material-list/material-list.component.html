@@ -1,0 +1,56 @@
+<div class="page-content fade-in">
+  <div class="container">
+    <header class="page-header">
+      <h1 class="page-title">Materiais</h1>
+      <button class="btn btn-primary btn-sm" (click)="novo()" *ngIf="auth.isAdmin">+ Novo</button>
+    </header>
+
+    <ng-container *ngIf="loading">
+      <div class="skeleton skeleton-card" *ngFor="let i of [1,2,3]"></div>
+    </ng-container>
+
+    <div *ngIf="error && !loading" class="empty-state">
+      <div class="empty-state-icon">⚠️</div>
+      <p class="empty-state-title">Erro ao carregar</p>
+      <button class="btn btn-primary" (click)="load()">Tentar novamente</button>
+    </div>
+
+    <div *ngIf="!loading && !error && materiais.length === 0" class="empty-state">
+      <div class="empty-state-icon">⚙️</div>
+      <p class="empty-state-title">Nenhum material cadastrado</p>
+      <p class="empty-state-text">Cadastre o primeiro material para começar.</p>
+      <button class="btn btn-primary" (click)="novo()" *ngIf="auth.isAdmin">Cadastrar material</button>
+    </div>
+
+    <div class="mat-list" *ngIf="!loading && !error">
+      <div class="card" *ngFor="let m of materiais">
+        <div class="card-body mat-card-body">
+          <div class="mat-card-info">
+            <span class="mat-card-name">{{ m.nome }}</span>
+            <span class="mat-card-detail">{{ m.unidadeMedida === 'KG' ? 'Quilogramas' : 'Unidades' }} · Mín: {{ m.estoqueMinimo }}</span>
+          </div>
+          <div class="mat-card-actions" *ngIf="auth.isAdmin">
+            <button class="btn btn-ghost btn-icon-sm" (click)="editar(m.id)" title="Editar">✏️</button>
+            <button class="btn btn-ghost btn-icon-sm" (click)="askDelete(m)" title="Remover">🗑️</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirmation -->
+<div class="sheet-overlay" *ngIf="confirmDelete" (click)="cancelDelete()"></div>
+<div class="sheet" *ngIf="confirmDelete">
+  <div class="sheet-handle"></div>
+  <div class="sheet-body" style="text-align:center">
+    <h3 class="sheet-title">Remover material?</h3>
+    <p style="color:var(--color-text-secondary);margin-bottom:var(--space-6)">
+      Deseja remover "{{ confirmDelete.nome }}"? Se houver movimentações, ele será apenas desativado.
+    </p>
+    <div style="display:flex;gap:var(--space-3)">
+      <button class="btn btn-outline btn-block" (click)="cancelDelete()">Cancelar</button>
+      <button class="btn btn-danger btn-block" (click)="doDelete()">Remover</button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,143 @@
+import { Injectable } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { BehaviorSubject, Observable, tap, catchError, throwError } from 'rxjs';
+import { Router } from '@angular/router';
+import {
+  LoginRequest, LoginResponse, Usuario, Material, MaterialRequest,
+  MovimentacaoRequest, Movimentacao, DashboardData, Page, TipoMovimentacao
+} from './models';
+
+import { environment } from '../../environments/environment';
+
+const API = environment.apiUrl;
+
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private userSubject = new BehaviorSubject<Usuario | null>(null);
+  user$ = this.userSubject.asObservable();
+
+  constructor(private http: HttpClient, private router: Router) {
+    const stored = localStorage.getItem('usuario');
+    if (stored) this.userSubject.next(JSON.parse(stored));
+  }
+
+  get token(): string | null { return localStorage.getItem('accessToken'); }
+  get refreshToken(): string | null { return localStorage.getItem('refreshToken'); }
+  get isLoggedIn(): boolean { return !!this.token; }
+  get user(): Usuario | null { return this.userSubject.value; }
+  get isAdmin(): boolean { return this.user?.role === 'ADMIN'; }
+
+  login(req: LoginRequest): Observable<LoginResponse> {
+    return this.http.post<LoginResponse>(`${API}/auth/login`, req).pipe(
+      tap(res => {
+        localStorage.setItem('accessToken', res.accessToken);
+        localStorage.setItem('refreshToken', res.refreshToken);
+        localStorage.setItem('usuario', JSON.stringify(res.usuario));
+        this.userSubject.next(res.usuario);
+      })
+    );
+  }
+
+  refresh(): Observable<LoginResponse> {
+    return this.http.post<LoginResponse>(`${API}/auth/refresh`, {
+      refreshToken: this.refreshToken
+    }).pipe(
+      tap(res => {
+        localStorage.setItem('accessToken', res.accessToken);
+        this.userSubject.next(res.usuario);
+      })
+    );
+  }
+
+  logout(): void {
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('refreshToken');
+    localStorage.removeItem('usuario');
+    this.userSubject.next(null);
+    this.router.navigate(['/login']);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class MaterialService {
+  constructor(private http: HttpClient) {}
+
+  listar(busca?: string): Observable<Material[]> {
+    let params = new HttpParams();
+    if (busca) params = params.set('busca', busca);
+    return this.http.get<Material[]>(`${API}/materiais`, { params });
+  }
+
+  buscar(id: number): Observable<Material> {
+    return this.http.get<Material>(`${API}/materiais/${id}`);
+  }
+
+  criar(req: MaterialRequest): Observable<Material> {
+    return this.http.post<Material>(`${API}/materiais`, req);
+  }
+
+  atualizar(id: number, req: MaterialRequest): Observable<Material> {
+    return this.http.put<Material>(`${API}/materiais/${id}`, req);
+  }
+
+  desativar(id: number): Observable<void> {
+    return this.http.delete<void>(`${API}/materiais/${id}`);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class MovimentacaoService {
+  constructor(private http: HttpClient) {}
+
+  registrar(req: MovimentacaoRequest): Observable<Movimentacao> {
+    return this.http.post<Movimentacao>(`${API}/movimentacoes`, req);
+  }
+
+  listar(filtros: {
+    materialId?: number;
+    tipo?: TipoMovimentacao;
+    dataInicio?: string;
+    dataFim?: string;
+    page?: number;
+    size?: number;
+  } = {}): Observable<Page<Movimentacao>> {
+    let params = new HttpParams();
+    if (filtros.materialId) params = params.set('materialId', filtros.materialId);
+    if (filtros.tipo) params = params.set('tipo', filtros.tipo);
+    if (filtros.dataInicio) params = params.set('dataInicio', filtros.dataInicio);
+    if (filtros.dataFim) params = params.set('dataFim', filtros.dataFim);
+    params = params.set('page', filtros.page ?? 0);
+    params = params.set('size', filtros.size ?? 20);
+    return this.http.get<Page<Movimentacao>>(`${API}/movimentacoes`, { params });
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class DashboardService {
+  constructor(private http: HttpClient) {}
+
+  obter(): Observable<DashboardData> {
+    return this.http.get<DashboardData>(`${API}/dashboard`);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class NotificationService {
+  private toasts: { message: string; type: string; id: number }[] = [];
+  private nextId = 0;
+
+  get activeToasts() { return this.toasts; }
+
+  success(message: string): void { this.show(message, 'success'); }
+  error(message: string): void { this.show(message, 'error'); }
+
+  private show(message: string, type: string): void {
+    const id = this.nextId++;
+    this.toasts.push({ message, type, id });
+    setTimeout(() => this.dismiss(id), 3500);
+  }
+
+  dismiss(id: number): void {
+    this.toasts = this.toasts.filter(t => t.id !== id);
+  }
+}

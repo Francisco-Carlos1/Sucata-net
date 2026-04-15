@@ -1,0 +1,73 @@
+<div class="page-content fade-in">
+  <div class="container">
+    <header class="page-header">
+      <h1 class="page-title">Histórico</h1>
+    </header>
+
+    <!-- Filters -->
+    <div class="filters-row">
+      <select class="form-control form-select filter-select" [(ngModel)]="filterMaterial" (change)="load()">
+        <option [ngValue]="null">Todos materiais</option>
+        <option *ngFor="let m of materiais" [ngValue]="m.id">{{ m.nome }}</option>
+      </select>
+      <select class="form-control form-select filter-select" [(ngModel)]="filterTipo" (change)="load()">
+        <option [ngValue]="null">Todos tipos</option>
+        <option value="ENTRADA">Entrada</option>
+        <option value="SAIDA">Saída</option>
+        <option value="AJUSTE_POSITIVO">Ajuste +</option>
+        <option value="AJUSTE_NEGATIVO">Ajuste −</option>
+      </select>
+    </div>
+
+    <!-- Loading -->
+    <ng-container *ngIf="loading">
+      <div class="skeleton skeleton-card" *ngFor="let i of [1,2,3,4,5]"></div>
+    </ng-container>
+
+    <!-- Error -->
+    <div *ngIf="error && !loading" class="empty-state">
+      <div class="empty-state-icon">⚠️</div>
+      <p class="empty-state-title">Erro ao carregar</p>
+      <button class="btn btn-primary" (click)="load()">Tentar novamente</button>
+    </div>
+
+    <!-- Empty -->
+    <div *ngIf="!loading && !error && movimentacoes.length === 0" class="empty-state">
+      <div class="empty-state-icon">📋</div>
+      <p class="empty-state-title">Nenhuma movimentação</p>
+      <p class="empty-state-text">As movimentações de estoque aparecerão aqui.</p>
+    </div>
+
+    <!-- List -->
+    <div *ngIf="!loading && !error && movimentacoes.length > 0" class="mov-history">
+      <ng-container *ngFor="let mov of movimentacoes; let i = index">
+        <div class="group-label" *ngIf="shouldShowGroup(i)">{{ groupLabel(mov.createdAt) }}</div>
+
+        <div class="card mov-card">
+          <div class="card-body">
+            <div class="mov-row">
+              <span class="mov-icon" [ngClass]="getClass(mov.tipo)">{{ getIcon(mov.tipo) }}</span>
+              <div class="mov-info">
+                <span class="mov-type">{{ getLabel(mov.tipo) }}</span>
+                <span class="mov-material">{{ mov.materialNome }}</span>
+              </div>
+              <span class="mov-amount" [ngClass]="getClass(mov.tipo)">
+                {{ mov.tipo === 'ENTRADA' || mov.tipo === 'AJUSTE_POSITIVO' ? '+' : '−' }}{{ formatQty(mov.quantidade) }} {{ mov.materialUnidade }}
+              </span>
+            </div>
+            <div class="mov-meta">
+              <span>{{ formatDate(mov.createdAt) }}</span>
+              <span>{{ mov.usuarioNome }}</span>
+            </div>
+            <div class="mov-obs" *ngIf="mov.observacao">"{{ mov.observacao }}"</div>
+          </div>
+        </div>
+      </ng-container>
+
+      <button class="btn btn-outline btn-block" *ngIf="page + 1 < totalPages"
+              [disabled]="loadingMore" (click)="loadMore()">
+        {{ loadingMore ? 'Carregando...' : 'Carregar mais' }}
+      </button>
+    </div>
+  </div>
+</div>

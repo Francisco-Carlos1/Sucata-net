@@ -1,0 +1,35 @@
+<!-- Toast Notifications -->
+<div class="toast-container">
+  <div *ngFor="let toast of notifications.activeToasts"
+       class="toast"
+       [ngClass]="'toast-' + toast.type">
+    {{ toast.message }}
+  </div>
+</div>
+
+<!-- Page Content -->
+<router-outlet></router-outlet>
+
+<!-- Bottom Navigation -->
+<nav class="bottom-nav" *ngIf="showNav">
+  <a routerLink="/dashboard" class="nav-item" [class.active]="isActive('/dashboard')">
+    <span class="nav-icon">🏠</span>
+    <span class="nav-label">Início</span>
+  </a>
+  <a routerLink="/estoque" class="nav-item" [class.active]="isActive('/estoque')">
+    <span class="nav-icon">📦</span>
+    <span class="nav-label">Estoque</span>
+  </a>
+  <a routerLink="/historico" class="nav-item" [class.active]="isActive('/historico')">
+    <span class="nav-icon">📋</span>
+    <span class="nav-label">Histórico</span>
+  </a>
+  <a routerLink="/materiais" class="nav-item" [class.active]="isActive('/materiais')" *ngIf="auth.isAdmin">
+    <span class="nav-icon">📑</span>
+    <span class="nav-label">Cadastro</span>
+  </a>
+  <a class="nav-item" (click)="auth.logout()">
+    <span class="nav-icon">🚪</span>
+    <span class="nav-label">Sair</span>
+  </a>
+</nav>

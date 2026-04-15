@@ -1,0 +1,49 @@
+# ============================================
+# SUCATA.net - Root .gitignore
+# ============================================
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+
+# Node / Frontend
+node_modules/
+npm-debug.log*
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+
+# Java / Backend
+target/
+*.class
+*.jar
+*.war
+backend/target/
+
+# Docker
+docker-compose.override.yml
+docker-compose.local.yml
+
+# Heavy zip files and local execution binaries
+jdk17/
+jdk17.zip
+maven/
+maven.zip
+sucata-db-data/
+mysql-data/
+
+# Log files
+*.log

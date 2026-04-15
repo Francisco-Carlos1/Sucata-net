@@ -1,0 +1,17 @@
+.page-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-6) 0 var(--space-4);
+}
+.page-title { font-size: var(--font-size-xl); font-weight: 800; }
+
+.mat-list { display: flex; flex-direction: column; gap: var(--space-3); }
+
+.mat-card-body {
+  display: flex; align-items: center; justify-content: space-between;
+}
+
+.mat-card-info { display: flex; flex-direction: column; }
+.mat-card-name { font-weight: 600; font-size: var(--font-size-base); }
+.mat-card-detail { font-size: var(--font-size-xs); color: var(--color-text-muted); margin-top: 2px; }
+
+.mat-card-actions { display: flex; gap: var(--space-1); }

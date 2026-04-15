@@ -1,0 +1,59 @@
+package com.sucatanet.api.domain.model;
+
+import jakarta.persistence.*;
+import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "material")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class Material {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, unique = true, length = 100)
+    private String nome;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "unidade_medida", nullable = false, length = 5)
+    private UnidadeMedida unidadeMedida;
+
+    @Column(name = "quantidade_atual", nullable = false, precision = 12, scale = 2)
+    @Builder.Default
+    private BigDecimal quantidadeAtual = BigDecimal.ZERO;
+
+    @Column(name = "estoque_minimo", nullable = false, precision = 12, scale = 2)
+    @Builder.Default
+    private BigDecimal estoqueMinimo = BigDecimal.ZERO;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean ativo = true;
+
+    @Column(nullable = false, precision = 10, scale = 2)
+    @Builder.Default
+    private BigDecimal preco = BigDecimal.ZERO;
+
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @UpdateTimestamp
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt;
+
+    public boolean isEmAlerta() {
+        return estoqueMinimo.compareTo(BigDecimal.ZERO) > 0
+                && quantidadeAtual.compareTo(estoqueMinimo) <= 0;
+    }
+}
