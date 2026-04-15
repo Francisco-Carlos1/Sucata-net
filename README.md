@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 <p align="center">
   <h1 align="center">♻️ SUCATA.net</h1>
   <p align="center">
@@ -635,3 +636,6 @@ Projeto proprietário. Todos os direitos reservados.
 <p align="center">
   <sub>Feito com ♻️ para o mercado de reciclagem</sub>
 </p>
+=======
+# Sucata-net
+>>>>>>> 75a76ec5791e71f7b763682d1f3fd6854fd0a3ed
