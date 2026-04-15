@@ -33,7 +33,7 @@ server:
 
 app:
   cors:
-    allowed-origins: ${CORS_URL:http://localhost:4200,http://localhost:80,http://localhost}
+    allowed-origins: ${CORS_URL:http://localhost:4200,https://sucata-net.vercel.app}
   jwt:
     secret: ${JWT_SECRET:sucatanet-mvp-secret-key-change-in-production-minimum-32-chars}
     access-token-expiration-ms: 86400000
