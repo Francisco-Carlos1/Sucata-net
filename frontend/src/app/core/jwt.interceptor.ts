@@ -23,9 +23,14 @@ export class JwtInterceptor implements HttpInterceptor {
 
     return next.handle(authReq).pipe(
       catchError((error: HttpErrorResponse) => {
-        if (error.status === 401 && this.auth.refreshToken) {
+        if ((error.status === 401 || error.status === 403) && this.auth.refreshToken) {
           return this.handle401(authReq, next);
         }
+        
+        if (error.status === 401 || error.status === 403) {
+           this.auth.logout();
+        }
+        
         return throwError(() => error);
       })
     );
