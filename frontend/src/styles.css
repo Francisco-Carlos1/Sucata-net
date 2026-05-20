@@ -139,7 +139,7 @@ input, button, textarea, select {
 
 @media (min-width: 768px) {
   :root {
-    --max-width: 900px;
+    --max-width: 960px;
     --navbar-height: 0px; /* Hidden on desktop, moved to top */
     --header-height: 72px;
   }

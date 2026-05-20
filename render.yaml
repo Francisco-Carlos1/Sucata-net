@@ -1,0 +1,72 @@
+# ============================================
+# SUCATA.net - Render Blueprint (Infrastructure as Code)
+# ============================================
+
+services:
+
+  # ─── 1. Banco de Dados Privado (MySQL) ─────────────────────
+  # O Render não possui MySQL gerenciado nativo, então subimos como serviço privado com disco.
+  - type: pserv
+    name: sucatanet-db
+    env: docker
+    region: ohio # Default
+    plan: free # Trocar se necessário
+    dockerCommand: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --default-authentication-plugin=mysql_native_password
+    envVars:
+      - key: MYSQL_DATABASE
+        value: sucatanet_prod
+      - key: MYSQL_USER
+        value: sucata_user
+      - key: MYSQL_PASSWORD
+        generateValue: true
+      - key: MYSQL_ROOT_PASSWORD
+        generateValue: true
+    disk:
+      name: mysql-data
+      mountPath: /var/lib/mysql
+      sizeGB: 1
+
+  # ─── 2. Backend (Spring Boot API) ──────────────────────────
+  - type: web
+    name: sucatanet-api
+    env: docker
+    dockerfilePath: backend/Dockerfile
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: DB_HOST
+        value: sucatanet-db
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_NAME
+        value: sucatanet_prod
+      - key: DB_USER
+        value: sucata_user
+      - key: DB_PASS
+        fromService:
+          type: pserv
+          name: sucatanet-db
+          envVarKey: MYSQL_PASSWORD
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: JWT_SECRET
+        generateValue: true # O Render gerará uma string aleatória segura
+      - key: CORS_URL
+        value: https://sucatanet.onrender.com # URL que o frontend receberá
+      - key: APP_EMAIL_PROVIDER
+        value: log # Manter como log até ter SMTP real
+      - key: JAVA_OPTS
+        value: -XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -XX:InitialRAMPercentage=50.0
+
+  # ─── 3. Frontend (Angular Static Site) ─────────────────────
+  - type: web
+    name: sucatanet
+    env: static
+    plan: free
+    buildCommand: cd frontend && npm install --legacy-peer-deps && npm run build -- --configuration=production
+    publishPath: frontend/dist/frontend
+    routes:
+      # Regra de Fallback SPA para o Angular funcionar (redireciona tudo para o index.html)
+      - type: rewrite
+        source: /*
+        destination: /index.html

@@ -47,28 +47,30 @@
         <div class="section-header" style="margin-top:var(--space-6)">
           <h2 class="section-title">Acesso Rápido</h2>
         </div>
-        <div class="material-card card" *ngFor="let m of materiais">
-          <div class="card-body">
-            <div class="mat-row">
-              <div class="mat-info">
-                <span class="mat-name">{{ m.nome }}</span>
-                <div>
-                  <span style="font-size: 1.1rem; font-weight: 700; color: var(--color-primary);">
-                    {{ formatQty(m.quantidadeAtual) }} <span style="font-size: 0.9rem; font-weight: 500; color: var(--color-text-secondary);">{{ m.unidadeMedida === 'KG' ? 'kg' : 'un' }}</span>
-                  </span>
-                  <span style="font-size: 0.85rem; color: var(--color-text-muted); margin-left: 8px;">
-                     ( {{ m.preco | currency:'BRL' }} / {{ m.unidadeMedida === 'KG' ? 'kg' : 'un' }} )
-                  </span>
+        <div class="material-grid">
+          <div class="material-card card" *ngFor="let m of materiais">
+            <div class="card-body">
+              <div class="mat-row">
+                <div class="mat-info">
+                  <span class="mat-name">{{ m.nome }}</span>
+                  <div>
+                    <span style="font-size: 1.1rem; font-weight: 700; color: var(--color-primary);">
+                      {{ formatQty(m.quantidadeAtual) }} <span style="font-size: 0.9rem; font-weight: 500; color: var(--color-text-secondary);">{{ m.unidadeMedida === 'KG' ? 'kg' : 'un' }}</span>
+                    </span>
+                    <span style="font-size: 0.85rem; color: var(--color-text-muted); margin-left: 8px;">
+                       ( {{ m.preco | currency:'BRL' }} / {{ m.unidadeMedida === 'KG' ? 'kg' : 'un' }} )
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
-            <div class="mat-actions" style="display: flex; gap: var(--space-2); margin-top: var(--space-3);">
-              <button class="btn btn-outline" style="flex: 1; font-weight: 600;" (click)="openSheet(m, 'ENTRADA')">
-                <span style="font-size: 1.2rem; margin-right: 4px;">+</span> Entrada
-              </button>
-              <button class="btn" style="flex: 1; color: var(--color-danger); border: 1px solid var(--color-danger); background: transparent; font-weight: 600;" (click)="openSheet(m, 'SAIDA')">
-                <span style="font-size: 1.2rem; margin-right: 4px;">−</span> Saída
-              </button>
+              <div class="mat-actions" style="display: flex; gap: var(--space-2); margin-top: var(--space-3);">
+                <button class="btn btn-outline" style="flex: 1; font-weight: 600;" (click)="openSheet(m, 'ENTRADA')">
+                  <span style="font-size: 1.2rem; margin-right: 4px;">+</span> Entrada
+                </button>
+                <button class="btn" style="flex: 1; color: var(--color-danger); border: 1px solid var(--color-danger); background: transparent; font-weight: 600;" (click)="openSheet(m, 'SAIDA')">
+                  <span style="font-size: 1.2rem; margin-right: 4px;">−</span> Saída
+                </button>
+              </div>
             </div>
           </div>
         </div>
