@@ -19,6 +19,7 @@ public class CustomUserDetails implements UserDetails {
     private final String username;
     private final String password;
     private final boolean enabled;
+    private final Long tokenVersion;
     private final Collection<? extends GrantedAuthority> authorities;
 
     public static CustomUserDetails fromUsuario(Usuario usuario) {
@@ -32,6 +33,7 @@ public class CustomUserDetails implements UserDetails {
                 usuario.getLogin(),
                 usuario.getSenha(),
                 usuario.getAtivo(),
+                usuario.getTokenVersion(),
                 authorities
         );
     }

@@ -191,7 +191,29 @@
   background: var(--color-bg);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
+}
+
+.mov-obs {
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
-  margin-bottom: var(--space-5);
+  margin-top: var(--space-2);
+  font-style: italic;
+}
+
+/* Desktop Grid Adjustments */
+@media (min-width: 768px) {
+  .summary-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-4);
+    margin-bottom: var(--space-4);
+  }
+
+  .material-card {
+    display: inline-block;
+    width: calc(33.333% - var(--space-4));
+    margin-right: var(--space-4);
+    margin-bottom: var(--space-4);
+    vertical-align: top;
+  }
 }

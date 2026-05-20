@@ -12,6 +12,11 @@ export class LoginComponent {
   form: FormGroup;
   loading = false;
   error = '';
+  showPassword = false;
+
+  togglePasswordVisibility(): void {
+    this.showPassword = !this.showPassword;
+  }
 
   constructor(
     private fb: FormBuilder,

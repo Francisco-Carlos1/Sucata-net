@@ -31,21 +31,22 @@ public class JwtTokenProvider {
         this.key = Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
     }
 
-    public String generateAccessToken(String username) {
-        return generateToken(username, accessTokenExpirationMs, "access");
+    public String generateAccessToken(String username, Long tokenVersion) {
+        return generateToken(username, tokenVersion, accessTokenExpirationMs, "access");
     }
 
-    public String generateRefreshToken(String username) {
-        return generateToken(username, refreshTokenExpirationMs, "refresh");
+    public String generateRefreshToken(String username, Long tokenVersion) {
+        return generateToken(username, tokenVersion, refreshTokenExpirationMs, "refresh");
     }
 
-    private String generateToken(String username, long expirationMs, String type) {
+    private String generateToken(String username, Long tokenVersion, long expirationMs, String type) {
         Date now = new Date();
         Date expiration = new Date(now.getTime() + expirationMs);
 
         return Jwts.builder()
                 .subject(username)
                 .claim("type", type)
+                .claim("tv", tokenVersion != null ? tokenVersion : 0L)
                 .issuedAt(now)
                 .expiration(expiration)
                 .signWith(key)
@@ -59,6 +60,19 @@ public class JwtTokenProvider {
                 .parseSignedClaims(token)
                 .getPayload()
                 .getSubject();
+    }
+    
+    public Long getTokenVersionFromToken(String token) {
+        try {
+            return Jwts.parser()
+                    .verifyWith(key)
+                    .build()
+                    .parseSignedClaims(token)
+                    .getPayload()
+                    .get("tv", Long.class);
+        } catch (Exception e) {
+            return 0L;
+        }
     }
 
     public boolean validateToken(String token) {

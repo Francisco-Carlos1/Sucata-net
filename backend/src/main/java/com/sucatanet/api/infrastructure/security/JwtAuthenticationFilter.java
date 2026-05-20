@@ -34,14 +34,21 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             if (jwt != null && jwtTokenProvider.validateToken(jwt)) {
                 String username = jwtTokenProvider.getUsernameFromToken(jwt);
                 UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+                
+                Long tokenVersionFromJwt = jwtTokenProvider.getTokenVersionFromToken(jwt);
+                Long currentTokenVersion = ((CustomUserDetails) userDetails).getTokenVersion();
 
-                UsernamePasswordAuthenticationToken authentication =
-                        new UsernamePasswordAuthenticationToken(
-                                userDetails, null, userDetails.getAuthorities());
-                authentication.setDetails(
-                        new WebAuthenticationDetailsSource().buildDetails(request));
+                if (currentTokenVersion == null || currentTokenVersion.equals(tokenVersionFromJwt)) {
+                    UsernamePasswordAuthenticationToken authentication =
+                            new UsernamePasswordAuthenticationToken(
+                                    userDetails, null, userDetails.getAuthorities());
+                    authentication.setDetails(
+                            new WebAuthenticationDetailsSource().buildDetails(request));
 
-                SecurityContextHolder.getContext().setAuthentication(authentication);
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                } else {
+                    log.warn("Sessão invalidada para usuário: {}. Token version não bate.", username);
+                }
             }
         } catch (Exception e) {
             log.error("Erro ao processar autenticação JWT: {}", e.getMessage());

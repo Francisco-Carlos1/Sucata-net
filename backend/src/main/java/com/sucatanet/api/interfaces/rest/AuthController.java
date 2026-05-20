@@ -34,4 +34,22 @@ public class AuthController {
     public ResponseEntity<UsuarioResponse> me() {
         return ResponseEntity.ok(authService.getCurrentUser());
     }
+
+    @PostMapping("/forgot-password")
+    @Operation(summary = "Solicitar recuperação de senha", description = "Gera um token seguro e envia por e-mail se o usuário existir")
+    public ResponseEntity<MessageResponse> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        authService.solicitarResetDeSenha(request);
+        return ResponseEntity.ok(new MessageResponse("Se o e-mail informado existir em nossa base, enviaremos instruções para redefinição de senha."));
+    }
+
+    @PostMapping("/reset-password")
+    @Operation(summary = "Redefinir senha", description = "Redefine a senha do usuário usando um token válido")
+    public ResponseEntity<MessageResponse> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        try {
+            authService.redefinirSenha(request);
+            return ResponseEntity.ok(new MessageResponse("Senha redefinida com sucesso."));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(new MessageResponse(e.getMessage()));
+        }
+    }
 }

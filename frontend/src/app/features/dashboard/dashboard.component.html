@@ -4,9 +4,9 @@
     <header class="dash-header">
       <div>
         <h1 class="dash-greeting">SUCATA.net</h1>
-        <p class="dash-user">Olá, {{ auth.user?.nome }} 👋</p>
+        <p class="dash-user">Olá, {{ auth.user?.nome }}</p>
       </div>
-      <button class="btn btn-ghost btn-icon-sm" (click)="auth.logout()" title="Sair">🚪</button>
+      <!-- No need for exit button here if on mobile we have bottom nav and desktop we have top nav, but let's keep a standard text button for safety if requested, but nav bar handles logout. I will remove the logout icon here to clean up the UI, as it's redundant with the navigation. -->
     </header>
 
     <!-- Loading -->
@@ -18,7 +18,7 @@
 
     <!-- Error -->
     <div *ngIf="error && !loading" class="empty-state">
-      <div class="empty-state-icon">⚠️</div>
+      <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="empty-state-icon"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
       <p class="empty-state-title">Erro ao carregar</p>
       <p class="empty-state-text">Não foi possível carregar o dashboard.</p>
       <button class="btn btn-primary" (click)="loadData()">Tentar novamente</button>
@@ -27,18 +27,16 @@
     <!-- Content -->
     <ng-container *ngIf="data && !loading">
       <!-- Summary Cards -->
-      <div class="summary-row" style="margin-bottom: var(--space-3);">
-        <div class="card summary-card" style="width:100%">
+      <div class="summary-row">
+        <div class="card summary-card">
           <div class="summary-value">{{ data.totalMateriais }}</div>
           <div class="summary-label">Materiais Cadastrados</div>
         </div>
-      </div>
-      <div class="summary-row" *ngIf="data.valorTotalEstoque !== undefined">
-        <div class="card summary-card">
+        <div class="card summary-card" *ngIf="data.valorTotalEstoque !== undefined">
           <div class="summary-value" style="color: var(--color-primary); font-size: 1.25rem;">{{ data.valorTotalEstoque | currency:'BRL' }}</div>
           <div class="summary-label">Total em Estoque</div>
         </div>
-        <div class="card summary-card">
+        <div class="card summary-card" *ngIf="data.precoMedioMateriais !== undefined">
           <div class="summary-value" style="font-size: 1.25rem;">{{ data.precoMedioMateriais | currency:'BRL' }}</div>
           <div class="summary-label">Preço Médio unit.</div>
         </div>
@@ -88,7 +86,10 @@
 
       <div class="mov-list">
         <div class="mov-item" *ngFor="let mov of data.ultimasMovimentacoes.slice(0, 5)">
-          <span class="mov-icon" [ngClass]="getMovClass(mov.tipo)">{{ getMovIcon(mov.tipo) }}</span>
+          <span class="mov-icon" [ngClass]="getMovClass(mov.tipo)">
+            <svg *ngIf="mov.tipo === 'ENTRADA' || mov.tipo === 'AJUSTE_POSITIVO'" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up-right"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+            <svg *ngIf="mov.tipo === 'SAIDA' || mov.tipo === 'AJUSTE_NEGATIVO'" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-down-left"><path d="M17 17H7V7"/><path d="M17 7 7 17"/></svg>
+          </span>
           <div class="mov-details">
             <span class="mov-label">{{ getMovLabel(mov.tipo) }} · {{ mov.materialNome }}</span>
             <span class="mov-time">{{ timeAgo(mov.createdAt) }} · {{ mov.usuarioNome }}</span>

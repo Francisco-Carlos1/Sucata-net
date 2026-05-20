@@ -10,28 +10,32 @@
     </ng-container>
 
     <div *ngIf="error && !loading" class="empty-state">
-      <div class="empty-state-icon">⚠️</div>
+      <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="empty-state-icon"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
       <p class="empty-state-title">Erro ao carregar</p>
       <button class="btn btn-primary" (click)="load()">Tentar novamente</button>
     </div>
 
     <div *ngIf="!loading && !error && materiais.length === 0" class="empty-state">
-      <div class="empty-state-icon">⚙️</div>
+      <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="empty-state-icon"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
       <p class="empty-state-title">Nenhum material cadastrado</p>
       <p class="empty-state-text">Cadastre o primeiro material para começar.</p>
       <button class="btn btn-primary" (click)="novo()" *ngIf="auth.isAdmin">Cadastrar material</button>
     </div>
 
     <div class="mat-list" *ngIf="!loading && !error">
-      <div class="card" *ngFor="let m of materiais">
-        <div class="card-body mat-card-body">
+      <div class="card material-card" *ngFor="let m of materiais">
+        <div class="card-body mat-card-body" style="display: flex; justify-content: space-between; align-items: center;">
           <div class="mat-card-info">
-            <span class="mat-card-name">{{ m.nome }}</span>
-            <span class="mat-card-detail">{{ m.unidadeMedida === 'KG' ? 'Quilogramas' : 'Unidades' }} · Mín: {{ m.estoqueMinimo }}</span>
+            <span class="mat-card-name" style="font-weight: 600; font-size: 1.1rem; display: block;">{{ m.nome }}</span>
+            <span class="mat-card-detail" style="color: var(--color-text-secondary); font-size: 0.9rem;">{{ m.unidadeMedida === 'KG' ? 'Quilogramas' : 'Unidades' }} · Mín: {{ m.estoqueMinimo }}</span>
           </div>
-          <div class="mat-card-actions" *ngIf="auth.isAdmin">
-            <button class="btn btn-ghost btn-icon-sm" (click)="editar(m.id)" title="Editar">✏️</button>
-            <button class="btn btn-ghost btn-icon-sm" (click)="askDelete(m)" title="Remover">🗑️</button>
+          <div class="mat-card-actions" *ngIf="auth.isAdmin" style="display: flex; gap: 8px;">
+            <button class="btn btn-ghost btn-icon-sm" (click)="editar(m.id)" title="Editar">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+            </button>
+            <button class="btn btn-ghost btn-icon-sm" (click)="askDelete(m)" title="Remover" style="color: var(--color-danger)">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash-2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+            </button>
           </div>
         </div>
       </div>

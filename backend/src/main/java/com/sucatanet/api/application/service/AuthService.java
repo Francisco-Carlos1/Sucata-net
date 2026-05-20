@@ -1,10 +1,15 @@
 package com.sucatanet.api.application.service;
 
 import com.sucatanet.api.application.dto.*;
+import com.sucatanet.api.domain.model.PasswordResetToken;
 import com.sucatanet.api.domain.model.Usuario;
+import com.sucatanet.api.domain.repository.PasswordResetTokenRepository;
 import com.sucatanet.api.domain.repository.UsuarioRepository;
 import com.sucatanet.api.infrastructure.security.CustomUserDetails;
 import com.sucatanet.api.infrastructure.security.JwtTokenProvider;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -12,6 +17,17 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.Optional;
+import java.util.UUID;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Base64;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.time.temporal.ChronoUnit;
 
 @Service
 @RequiredArgsConstructor
@@ -20,6 +36,12 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final JwtTokenProvider jwtTokenProvider;
     private final UsuarioRepository usuarioRepository;
+    private final PasswordResetTokenRepository passwordResetTokenRepository;
+    private final EmailService emailService;
+    private final PasswordEncoder passwordEncoder;
+
+    @Value("${app.frontend.url:http://localhost:4200}")
+    private String frontendUrl;
 
     public LoginResponse login(LoginRequest request) {
         try {
@@ -29,8 +51,8 @@ public class AuthService {
 
             CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
 
-            String accessToken = jwtTokenProvider.generateAccessToken(userDetails.getUsername());
-            String refreshToken = jwtTokenProvider.generateRefreshToken(userDetails.getUsername());
+            String accessToken = jwtTokenProvider.generateAccessToken(userDetails.getUsername(), userDetails.getTokenVersion());
+            String refreshToken = jwtTokenProvider.generateRefreshToken(userDetails.getUsername(), userDetails.getTokenVersion());
 
             Usuario usuario = usuarioRepository.findByLoginAndAtivoTrue(userDetails.getUsername())
                     .orElseThrow(() -> new BadCredentialsException("Usuário não encontrado"));
@@ -54,10 +76,11 @@ public class AuthService {
         }
 
         String username = jwtTokenProvider.getUsernameFromToken(refreshToken);
-        String newAccessToken = jwtTokenProvider.generateAccessToken(username);
-
+        
         Usuario usuario = usuarioRepository.findByLoginAndAtivoTrue(username)
                 .orElseThrow(() -> new BadCredentialsException("Usuário não encontrado"));
+
+        String newAccessToken = jwtTokenProvider.generateAccessToken(username, usuario.getTokenVersion());
 
         return LoginResponse.builder()
                 .accessToken(newAccessToken)
@@ -82,5 +105,75 @@ public class AuthService {
 
         return usuarioRepository.findByLoginAndAtivoTrue(userDetails.getUsername())
                 .orElseThrow(() -> new BadCredentialsException("Usuário não encontrado"));
+    }
+
+    // Armazena o e-mail e a última vez que solicitou reset
+    private final Map<String, LocalDateTime> resetAttempts = new ConcurrentHashMap<>();
+
+    @Transactional
+    public void solicitarResetDeSenha(ForgotPasswordRequest request) {
+        String email = request.getEmail();
+        
+        // Rate limit básico: 1 requisição por minuto por email
+        LocalDateTime lastAttempt = resetAttempts.get(email);
+        if (lastAttempt != null && ChronoUnit.MINUTES.between(lastAttempt, LocalDateTime.now()) < 1) {
+            return; // Silenciosamente falha para não revelar a política/existência ou joga erro amigável se quiser.
+        }
+        resetAttempts.put(email, LocalDateTime.now());
+
+        Optional<Usuario> usuarioOpt = usuarioRepository.findByLoginAndAtivoTrue(email);
+
+        if (usuarioOpt.isEmpty()) {
+            return;
+        }
+
+        Usuario usuario = usuarioOpt.get();
+
+        passwordResetTokenRepository.invalidateAllTokensForUsuario(usuario);
+
+        String token = UUID.randomUUID().toString() + "-" + UUID.randomUUID().toString();
+        String tokenHash = hashToken(token);
+
+        PasswordResetToken resetToken = PasswordResetToken.builder()
+                .tokenHash(tokenHash)
+                .usuario(usuario)
+                .expiryDate(LocalDateTime.now().plusMinutes(15))
+                .build();
+
+        passwordResetTokenRepository.save(resetToken);
+
+        String resetLink = frontendUrl + "/login/reset-password?token=" + token;
+        emailService.sendPasswordResetEmail(usuario.getLogin(), resetLink);
+    }
+
+    @Transactional
+    public void redefinirSenha(ResetPasswordRequest request) {
+        String tokenHash = hashToken(request.getToken());
+
+        PasswordResetToken resetToken = passwordResetTokenRepository.findByTokenHash(tokenHash)
+                .orElseThrow(() -> new IllegalArgumentException("Token inválido ou expirado"));
+
+        if (resetToken.getUsed() || resetToken.getExpiryDate().isBefore(LocalDateTime.now())) {
+            throw new IllegalArgumentException("Token inválido ou expirado");
+        }
+
+        Usuario usuario = resetToken.getUsuario();
+        usuario.setSenha(passwordEncoder.encode(request.getNovaSenha()));
+        usuario.setTokenVersion(usuario.getTokenVersion() + 1);
+
+        resetToken.setUsed(true);
+
+        usuarioRepository.save(usuario);
+        passwordResetTokenRepository.save(resetToken);
+    }
+
+    private String hashToken(String token) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(token.getBytes());
+            return Base64.getEncoder().encodeToString(hash);
+        } catch (NoSuchAlgorithmException e) {
+            throw new RuntimeException("Erro ao processar token de segurança", e);
+        }
     }
 }

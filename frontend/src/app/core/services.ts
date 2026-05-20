@@ -56,6 +56,14 @@ export class AuthService {
     this.userSubject.next(null);
     this.router.navigate(['/login']);
   }
+
+  forgotPassword(email: string): Observable<{ mensagem: string }> {
+    return this.http.post<{ mensagem: string }>(`${API}/auth/forgot-password`, { email });
+  }
+
+  resetPassword(token: string, novaSenha: string): Observable<{ mensagem: string }> {
+    return this.http.post<{ mensagem: string }>(`${API}/auth/reset-password`, { token, novaSenha });
+  }
 }
 
 @Injectable({ providedIn: 'root' })

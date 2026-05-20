@@ -137,6 +137,19 @@ input, button, textarea, select {
   min-height: 100dvh;
 }
 
+@media (min-width: 768px) {
+  :root {
+    --max-width: 900px;
+    --navbar-height: 0px; /* Hidden on desktop, moved to top */
+    --header-height: 72px;
+  }
+  
+  .page-content {
+    padding-top: calc(var(--header-height) + var(--space-6));
+    padding-bottom: var(--space-8);
+  }
+}
+
 /* ---- Cards ---- */
 .card {
   background: var(--color-surface);
@@ -445,6 +458,30 @@ input, button, textarea, select {
   padding-bottom: var(--safe-bottom);
 }
 
+@media (min-width: 768px) {
+  .sheet {
+    bottom: 50%;
+    left: 50%;
+    right: auto;
+    transform: translate(-50%, 50%);
+    width: 100%;
+    max-width: 500px;
+    border-radius: var(--radius-lg);
+    animation: modal-in 300ms ease-out;
+    padding-bottom: 0;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .sheet-handle {
+    display: none;
+  }
+}
+
+@keyframes modal-in {
+  from { opacity: 0; transform: translate(-50%, 45%); }
+  to { opacity: 1; transform: translate(-50%, 50%); }
+}
+
 .sheet-handle {
   width: 36px;
   height: 4px;
@@ -618,4 +655,28 @@ input, button, textarea, select {
 .toggle-btn.active-danger {
   background: var(--color-danger);
   color: var(--color-text-inverse);
+}
+
+/* Grids automáticos para Desktop */
+@media (min-width: 768px) {
+  .mat-list,
+  .stock-cards,
+  .mov-history {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-4);
+  }
+  
+  .mov-history {
+    display: block; /* Histórico fica melhor em 1 coluna larga */
+  }
+
+  .mov-history .mov-card {
+    margin-bottom: var(--space-3);
+  }
+
+  .mat-list .card,
+  .stock-cards .card {
+    margin-bottom: 0;
+  }
 }
