@@ -4,7 +4,8 @@ import { BehaviorSubject, Observable, tap, catchError, throwError } from 'rxjs';
 import { Router } from '@angular/router';
 import {
   LoginRequest, LoginResponse, Usuario, Material, MaterialRequest,
-  MovimentacaoRequest, Movimentacao, DashboardData, Page, TipoMovimentacao
+  MovimentacaoRequest, Movimentacao, DashboardData, Page, TipoMovimentacao,
+  UserResponse, CreateUserRequest, ReportResponse
 } from './models';
 
 import { environment } from '../../environments/environment';
@@ -147,5 +148,37 @@ export class NotificationService {
 
   dismiss(id: number): void {
     this.toasts = this.toasts.filter(t => t.id !== id);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class UserService {
+  constructor(private http: HttpClient) {}
+
+  listar(): Observable<UserResponse[]> {
+    return this.http.get<UserResponse[]>(`${API}/usuarios`);
+  }
+
+  criar(req: CreateUserRequest): Observable<UserResponse> {
+    return this.http.post<UserResponse>(`${API}/usuarios`, req);
+  }
+
+  toggleAtivo(id: number): Observable<UserResponse> {
+    return this.http.patch<UserResponse>(`${API}/usuarios/${id}/toggle-ativo`, {});
+  }
+
+  reenviarAtivacao(id: number): Observable<{ mensagem: string }> {
+    return this.http.post<{ mensagem: string }>(`${API}/usuarios/${id}/reenviar-ativacao`, {});
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class ReportService {
+  constructor(private http: HttpClient) {}
+
+  obterRelatorioCompras(periodo: 'SEMANA' | 'MES'): Observable<ReportResponse> {
+    return this.http.get<ReportResponse>(`${API}/relatorios/compras`, {
+      params: new HttpParams().set('periodo', periodo)
+    });
   }
 }

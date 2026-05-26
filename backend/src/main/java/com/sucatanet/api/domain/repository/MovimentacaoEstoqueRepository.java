@@ -10,6 +10,8 @@ import org.springframework.data.jpa.repository.Query;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.data.repository.query.Param;
+
 public interface MovimentacaoEstoqueRepository extends JpaRepository<MovimentacaoEstoque, Long> {
 
     @Query(value = "SELECT m FROM MovimentacaoEstoque m " +
@@ -36,4 +38,12 @@ public interface MovimentacaoEstoqueRepository extends JpaRepository<Movimentaca
     List<MovimentacaoEstoque> findUltimas(Pageable pageable);
 
     boolean existsByMaterialId(Long materialId);
+
+    @Query("SELECT m.material.id, m.material.nome, m.material.unidadeMedida, " +
+           "SUM(m.quantidade), COUNT(m), m.material.preco " +
+           "FROM MovimentacaoEstoque m " +
+           "WHERE m.tipo = 'ENTRADA' AND m.createdAt >= :dataInicio " +
+           "GROUP BY m.material.id, m.material.nome, m.material.unidadeMedida, m.material.preco " +
+           "ORDER BY SUM(m.quantidade) DESC")
+    List<Object[]> findComprasAgregadasPorMaterial(@Param("dataInicio") LocalDateTime dataInicio);
 }

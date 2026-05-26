@@ -397,7 +397,7 @@ input, button, textarea, select {
 /* ---- Toast/Snackbar ---- */
 .toast-container {
   position: fixed;
-  top: var(--space-4);
+  top: calc(var(--header-height) + var(--space-3));
   left: 50%;
   transform: translateX(-50%);
   z-index: 1000;
@@ -655,6 +655,70 @@ input, button, textarea, select {
 .toggle-btn.active-danger {
   background: var(--color-danger);
   color: var(--color-text-inverse);
+}
+
+/* ---- Tables ---- */
+.table-responsive {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.table thead {
+  background: var(--color-bg);
+}
+
+.table th {
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 2px solid var(--color-border);
+}
+
+.table td {
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-text);
+  border-bottom: 1px solid var(--color-border-light);
+  vertical-align: middle;
+}
+
+.table tbody tr {
+  transition: background-color var(--transition-fast);
+}
+
+.table tbody tr:hover {
+  background-color: var(--color-surface-hover);
+}
+
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Table utility classes */
+.text-right {
+  text-align: right;
+}
+
+.text-secondary {
+  color: var(--color-text-secondary);
+}
+
+.text-primary {
+  color: var(--color-primary);
+}
+
+.font-semibold {
+  font-weight: 600;
 }
 
 /* Grids automáticos para Desktop */

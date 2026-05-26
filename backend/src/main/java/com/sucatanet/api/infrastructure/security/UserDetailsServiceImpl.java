@@ -19,6 +19,10 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         Usuario usuario = usuarioRepository.findByLoginAndAtivoTrue(login)
                 .orElseThrow(() -> new UsernameNotFoundException("Usuário não encontrado: " + login));
 
+        if (usuario.getSenha() == null) {
+            throw new UsernameNotFoundException("Conta ainda não ativada. Verifique seu e-mail para definir sua senha.");
+        }
+
         return CustomUserDetails.fromUsuario(usuario);
     }
 }

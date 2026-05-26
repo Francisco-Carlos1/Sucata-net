@@ -84,3 +84,42 @@ export interface ApiError {
   timestamp: string;
   campos?: { campo: string; mensagem: string }[];
 }
+
+export interface UserResponse {
+  id: number;
+  nome: string;
+  login: string;
+  email: string;
+  role: 'ADMIN' | 'OPERADOR';
+  ativo: boolean;
+  pendente: boolean;
+  createdAt: string;
+}
+
+export interface CreateUserRequest {
+  nome: string;
+  login: string;
+  email: string;
+  role: 'ADMIN' | 'OPERADOR';
+}
+
+export interface MaterialReportItem {
+  materialId: number;
+  materialNome: string;
+  unidadeMedida: string;
+  quantidade: number;
+  totalEntradas: number;
+  precoUnitarioAtual: number;
+  valorEstimado: number;
+}
+
+export interface ReportResponse {
+  periodo: 'SEMANA' | 'MES';
+  dataInicio: string;
+  dataFim: string;
+  totalQuantidade: number;
+  totalMateriais: number;
+  totalMovimentacoes: number;
+  valorEstimado: number;
+  itens: MaterialReportItem[];
+}

@@ -13,6 +13,8 @@ const routes: Routes = [
       { path: 'estoque', loadChildren: () => import('./features/stock/stock.module').then(m => m.StockModule) },
       { path: 'historico', loadChildren: () => import('./features/movements/movements.module').then(m => m.MovementsModule) },
       { path: 'materiais', loadChildren: () => import('./features/materials/materials.module').then(m => m.MaterialsModule) },
+      { path: 'usuarios', loadChildren: () => import('./features/users/users.module').then(m => m.UsersModule) },
+      { path: 'relatorios', loadChildren: () => import('./features/reports/reports.module').then(m => m.ReportsModule) },
     ]
   },
   { path: '**', redirectTo: 'dashboard' }

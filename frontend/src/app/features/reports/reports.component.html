@@ -1,0 +1,97 @@
+<div class="page-content fade-in">
+  <div class="container">
+    <div class="section-header">
+      <h1 class="section-title">Relatório de Compras</h1>
+      <div class="period-toggle">
+        <button class="btn btn-sm" 
+                [ngClass]="periodo === 'SEMANA' ? 'btn-primary' : 'btn-outline'"
+                (click)="setPeriodo('SEMANA')">
+          Última Semana
+        </button>
+        <button class="btn btn-sm" 
+                [ngClass]="periodo === 'MES' ? 'btn-primary' : 'btn-outline'"
+                (click)="setPeriodo('MES')">
+          Último Mês
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading skeleton -->
+    <div *ngIf="loading" class="reports-loading">
+      <div class="skeleton-row">
+        <div class="skeleton-card" *ngFor="let i of [1,2,3]"></div>
+      </div>
+      <div class="skeleton-table"></div>
+    </div>
+
+    <!-- Content loaded -->
+    <div *ngIf="!loading && report" class="reports-content">
+      
+      <!-- Summary cards -->
+      <div class="summary-row">
+        <div class="card summary-card">
+          <div class="card-body">
+            <div class="summary-label">Materiais Distintos</div>
+            <div class="summary-value">{{ report.totalMateriais }}</div>
+            <div class="summary-sub">compras efetuadas no período</div>
+          </div>
+        </div>
+
+        <div class="card summary-card">
+          <div class="card-body">
+            <div class="summary-label">Quantidade de Entradas</div>
+            <div class="summary-value">{{ report.totalMovimentacoes }}</div>
+            <div class="summary-sub">movimentações do tipo ENTRADA</div>
+          </div>
+        </div>
+
+        <div class="card summary-card">
+          <div class="card-body">
+            <div class="summary-label">Valor Total Estimado</div>
+            <div class="summary-value text-primary">R$ {{ report.valorEstimado | number:'1.2-2' }}</div>
+            <div class="summary-sub">calculado com base no preço atual</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Empty state -->
+      <div *ngIf="report.itens.length === 0" class="empty-state">
+        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        <p class="empty-state-title">Nenhuma compra no período</p>
+        <p class="empty-state-text">Não foram registradas movimentações de ENTRADA para o período de {{ periodo === 'SEMANA' ? '7 dias' : '30 dias' }}.</p>
+      </div>
+
+      <!-- Material breakdown table -->
+      <div *ngIf="report.itens.length > 0" class="card table-card">
+        <div class="card-header-simple">
+          <h3>Detalhamento por Material</h3>
+        </div>
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Material</th>
+                <th class="text-right">Entradas</th>
+                <th class="text-right">Qtd. Comprada</th>
+                <th class="text-right">Preço Unit. Atual</th>
+                <th class="text-right">Valor Estimado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of report.itens">
+                <td class="font-semibold">{{ item.materialNome }}</td>
+                <td class="text-right text-secondary">{{ item.totalEntradas }}</td>
+                <td class="text-right font-semibold">
+                  {{ item.quantidade | number:'1.2-2' }} <span class="unit-label">{{ getUnidadeLabel(item.unidadeMedida) }}</span>
+                </td>
+                <td class="text-right text-secondary">R$ {{ item.precoUnitarioAtual | number:'1.2-2' }}</td>
+                <td class="text-right text-primary font-semibold">R$ {{ item.valorEstimado | number:'1.2-2' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

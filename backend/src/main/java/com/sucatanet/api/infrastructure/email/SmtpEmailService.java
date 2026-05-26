@@ -39,4 +39,28 @@ public class SmtpEmailService implements EmailService {
             throw new RuntimeException("Erro ao enviar e-mail de redefinição de senha. Por favor, tente novamente mais tarde.");
         }
     }
+
+    @Override
+    public void sendAccountActivationEmail(String to, String activationLink, String userName) {
+        log.info("Enviando e-mail de ativação de conta real para: {}", to);
+        try {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setTo(to);
+            message.setSubject("Ative sua conta - SUCATA.net");
+            message.setText("Olá " + userName + ",\n\n" +
+                    "Sua conta foi criada no SUCATA.net.\n" +
+                    "Clique no link abaixo ou copie e cole no seu navegador para definir sua senha e ativar sua conta:\n\n" +
+                    activationLink + "\n\n" +
+                    "Este link é de uso único e expira em 48 horas.\n" +
+                    "Se você não sabe do que se trata, por favor desconsidere este e-mail.\n\n" +
+                    "Atenciosamente,\n" +
+                    "Equipe SUCATA.net");
+            
+            mailSender.send(message);
+            log.info("E-mail de ativação de conta enviado com sucesso para: {}", to);
+        } catch (Exception e) {
+            log.error("Falha ao enviar e-mail de ativação de conta para {}: {}", to, e.getMessage(), e);
+            throw new RuntimeException("Erro ao enviar e-mail de ativação de conta. Por favor, tente novamente mais tarde.");
+        }
+    }
 }

@@ -122,6 +122,9 @@ public class AuthService {
         resetAttempts.put(email, LocalDateTime.now());
 
         Optional<Usuario> usuarioOpt = usuarioRepository.findByLoginAndAtivoTrue(email);
+        if (usuarioOpt.isEmpty()) {
+            usuarioOpt = usuarioRepository.findByEmailAndAtivoTrue(email);
+        }
 
         if (usuarioOpt.isEmpty()) {
             return;
@@ -143,7 +146,8 @@ public class AuthService {
         passwordResetTokenRepository.save(resetToken);
 
         String resetLink = frontendUrl + "/login/reset-password?token=" + token;
-        emailService.sendPasswordResetEmail(usuario.getLogin(), resetLink);
+        String emailTo = usuario.getEmail() != null ? usuario.getEmail() : usuario.getLogin();
+        emailService.sendPasswordResetEmail(emailTo, resetLink);
     }
 
     @Transactional

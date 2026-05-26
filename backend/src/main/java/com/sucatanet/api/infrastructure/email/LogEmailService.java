@@ -20,4 +20,17 @@ public class LogEmailService implements EmailService {
         log.info("{}", resetLink);
         log.info("==================================================================================");
     }
+
+    @Override
+    public void sendAccountActivationEmail(String to, String activationLink, String userName) {
+        log.info("==================================================================================");
+        log.info("SIMULAÇÃO DE ENVIO DE E-MAIL (LOG)");
+        log.info("Para: {}", to);
+        log.info("Assunto: Ative sua conta - SUCATA.net");
+        log.info("Corpo: Olá {}, sua conta foi criada no SUCATA.net.", userName);
+        log.info("Clique no link abaixo para definir sua senha e ativar sua conta:");
+        log.info("{}", activationLink);
+        log.info("Este link expira em 48 horas.");
+        log.info("==================================================================================");
+    }
 }

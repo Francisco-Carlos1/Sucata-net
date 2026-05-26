@@ -1,0 +1,94 @@
+<div class="page-content fade-in">
+  <div class="container">
+    <div class="section-header">
+      <h1 class="section-title">Usuários</h1>
+      <button class="btn btn-primary btn-sm" (click)="openSheet()">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+        Novo Usuário
+      </button>
+    </div>
+
+    <!-- Loading skeleton -->
+    <div *ngIf="loading" class="user-list">
+      <div class="skeleton-card" *ngFor="let i of [1,2,3]"></div>
+    </div>
+
+    <!-- Empty state -->
+    <div *ngIf="!loading && users.length === 0" class="empty-state">
+      <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <p class="empty-state-title">Nenhum usuário cadastrado</p>
+      <p class="empty-state-text">Clique em "Novo Usuário" para adicionar.</p>
+    </div>
+
+    <!-- User list -->
+    <div *ngIf="!loading && users.length > 0" class="user-list">
+      <div class="card user-card" *ngFor="let user of users">
+        <div class="card-body">
+          <div class="user-info">
+            <div class="user-avatar" [ngClass]="user.role === 'ADMIN' ? 'avatar-admin' : 'avatar-operador'">
+              {{ user.nome.charAt(0).toUpperCase() }}
+            </div>
+            <div class="user-details">
+              <div class="user-name">{{ user.nome }}</div>
+              <div class="user-meta">{{ user.login }} · {{ user.email }}</div>
+            </div>
+          </div>
+          <div class="user-status-row">
+            <span class="badge" [ngClass]="getStatusClass(user)">{{ getStatusLabel(user) }}</span>
+            <span class="badge badge-role">{{ getRoleLabel(user.role) }}</span>
+          </div>
+          <div class="user-actions">
+            <button *ngIf="user.pendente && user.ativo" class="btn btn-outline btn-sm" (click)="reenviarAtivacao(user)" title="Reenviar link de ativação">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/></svg>
+              Reenviar
+            </button>
+            <button class="btn btn-sm" [ngClass]="user.ativo ? 'btn-ghost-danger' : 'btn-outline'" (click)="toggleAtivo(user)">
+              {{ user.ativo ? 'Desativar' : 'Ativar' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create User Sheet -->
+<ng-container *ngIf="showSheet">
+  <div class="sheet-overlay" (click)="closeSheet()"></div>
+  <div class="sheet" (click)="$event.stopPropagation()">
+    <div class="sheet-header">
+      <h3>Novo Usuário</h3>
+      <button class="btn-icon" (click)="closeSheet()" aria-label="Fechar">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="sheet-body">
+      <div class="form-group">
+        <label class="form-label" for="nome">Nome completo</label>
+        <input id="nome" class="form-control" formControlName="nome" placeholder="Ex: João Silva">
+        <div class="error-msg" *ngIf="form.get('nome')?.hasError('required') && form.get('nome')?.touched">O nome é obrigatório</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="login">Login</label>
+        <input id="login" class="form-control" formControlName="login" placeholder="Ex: joao.silva">
+        <div class="error-msg" *ngIf="form.get('login')?.hasError('required') && form.get('login')?.touched">O login é obrigatório</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="email">E-mail</label>
+        <input id="email" type="email" class="form-control" formControlName="email" placeholder="Ex: joao@empresa.com">
+        <div class="error-msg" *ngIf="form.get('email')?.hasError('required') && form.get('email')?.touched">O e-mail é obrigatório</div>
+        <div class="error-msg" *ngIf="form.get('email')?.hasError('email') && form.get('email')?.touched">Informe um e-mail válido</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="role">Perfil</label>
+        <select id="role" class="form-control form-select" formControlName="role">
+          <option value="OPERADOR">Operador</option>
+          <option value="ADMIN">Administrador</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" [disabled]="form.invalid || formLoading">
+        {{ formLoading ? 'Criando...' : 'Criar Usuário' }}
+      </button>
+    </form>
+  </div>
+</ng-container>

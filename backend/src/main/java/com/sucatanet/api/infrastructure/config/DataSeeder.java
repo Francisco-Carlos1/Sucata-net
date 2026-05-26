@@ -23,26 +23,28 @@ public class DataSeeder implements CommandLineRunner {
             Usuario admin = Usuario.builder()
                     .nome("Administrador")
                     .login("admin")
-                    .senha(passwordEncoder.encode("admin123"))
+                    .email("admin@sucata.net")
+                    .senha(passwordEncoder.encode("Admin@2024Sucata"))
                     .role(Role.ADMIN)
                     .ativo(true)
                     .build();
 
             usuarioRepository.save(admin);
-            log.info("Usuário admin criado com sucesso (login: admin / senha: admin123)");
+            log.info("Usuário admin criado com sucesso (login: admin / senha: Admin@2024Sucata / email: admin@sucata.net)");
         }
 
         if (!usuarioRepository.existsByLoginIgnoreCase("operador")) {
             Usuario operador = Usuario.builder()
                     .nome("Operador")
                     .login("operador")
-                    .senha(passwordEncoder.encode("oper123"))
+                    .email("operador@sucata.net")
+                    .senha(passwordEncoder.encode("Operador@2024Net"))
                     .role(Role.OPERADOR)
                     .ativo(true)
                     .build();
 
             usuarioRepository.save(operador);
-            log.info("Usuário operador criado com sucesso (login: operador / senha: oper123)");
+            log.info("Usuário operador criado com sucesso (login: operador / senha: Operador@2024Net / email: operador@sucata.net)");
         }
     }
 }
