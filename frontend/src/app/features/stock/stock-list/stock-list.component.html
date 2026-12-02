@@ -41,28 +41,23 @@
       <p class="empty-state-text">{{ busca ? 'Tente outro termo.' : 'Cadastre o primeiro material em Cadastro.' }}</p>
     </div>
 
-    <!-- List -->
+    <!-- Lista -->
     <div class="stock-cards" *ngIf="!loading && !error">
       <div class="card material-card" *ngFor="let m of filtered">
         <div class="card-body">
-          <div class="mat-row">
-            <div class="mat-info">
-              <span class="mat-name">{{ m.nome }}</span>
-              <span style="font-size: 1.1rem; font-weight: 700; color: var(--color-primary);">
-                {{ formatQty(m.quantidadeAtual) }} <span style="font-size: 0.9rem; font-weight: 500; color: var(--color-text-secondary);">{{ m.unidadeMedida === 'KG' ? 'kg' : 'un' }}</span>
-              </span>
-              <span style="font-size: 0.85rem; color: var(--color-text-muted);">
-                Custo médio {{ m.custoMedio | currency:'BRL' }}/{{ m.unidadeMedida === 'KG' ? 'kg' : 'un' }} · Estoque {{ m.valorEstoque | currency:'BRL' }}
-              </span>
-            </div>
+          <div class="mat-top">
+            <span class="mat-name">{{ m.nome }}</span>
+            <span class="mat-qty">{{ formatQty(m.quantidadeAtual) }} <small>{{ unidade(m) }}</small></span>
           </div>
-          <div class="mat-actions" style="display: flex; gap: var(--space-2); margin-top: var(--space-3);">
-            <button class="btn btn-outline" style="flex: 1; font-weight: 600;" (click)="openSheet(m, 'ENTRADA')" title="Entrada">
-              <span style="font-size: 1.2rem; margin-right: 4px;">+</span> Entrada
+          <p class="mat-meta">
+            Custo médio {{ m.custoMedio | currency }}/{{ unidade(m) }} · Em estoque {{ m.valorEstoque | currency }}
+          </p>
+          <div class="mat-actions">
+            <button class="btn btn-outline" (click)="openSheet(m, 'ENTRADA')" [attr.aria-label]="'Registrar entrada de ' + m.nome">
+              <span class="sinal" aria-hidden="true">+</span> Entrada
             </button>
-            <button class="btn" style="flex: 1; color: var(--color-danger); border: 1px solid var(--color-danger); background: transparent; font-weight: 600;"
-                    (click)="openSheet(m, 'SAIDA')" title="Saída">
-              <span style="font-size: 1.2rem; margin-right: 4px;">−</span> Saída
+            <button class="btn btn-neutral" (click)="openSheet(m, 'SAIDA')" [attr.aria-label]="'Registrar saída de ' + m.nome">
+              <span class="sinal" aria-hidden="true">−</span> Saída
             </button>
           </div>
         </div>
@@ -71,48 +66,48 @@
   </div>
 </div>
 
-<!-- Movement Bottom Sheet -->
+<!-- Formulário de entrada / saída -->
 <div class="sheet-overlay" *ngIf="showSheet" (click)="closeSheet()"></div>
-<div class="sheet" *ngIf="showSheet">
+<div class="sheet" *ngIf="showSheet" role="dialog" [attr.aria-label]="(sheetType === 'ENTRADA' ? 'Entrada de ' : 'Saída de ') + sheetMaterial?.nome">
   <div class="sheet-handle"></div>
   <div class="sheet-body">
-    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-5);">
-      <h3 class="sheet-title" style="margin-bottom: 0;">{{ sheetType === 'ENTRADA' ? 'Entrada' : 'Saída' }}</h3>
-      <div style="text-align: right;">
-        <div style="font-size: var(--font-size-sm); color: var(--color-text-secondary);">Atual: {{ sheetMaterial?.nome }}</div>
-        <div style="font-size: var(--font-size-xl); font-weight: 700; color: var(--color-primary);">{{ formatQty(sheetMaterial?.quantidadeAtual || 0) }} <span style="font-size: 1rem; color: var(--color-text-secondary);">{{ sheetMaterial?.unidadeMedida === 'KG' ? 'kg' : 'un' }}</span></div>
+    <div class="sheet-head">
+      <h3 class="sheet-title">{{ sheetType === 'ENTRADA' ? 'Entrada' : 'Saída' }} · {{ sheetMaterial?.nome }}</h3>
+      <div class="sheet-atual">
+        <span>Em estoque</span>
+        <strong>{{ formatQty(sheetMaterial?.quantidadeAtual || 0) }} <small>{{ sheetMaterial ? unidade(sheetMaterial) : '' }}</small></strong>
       </div>
     </div>
     <div class="form-group">
-      <label class="form-label">Quantidade ({{ sheetMaterial?.unidadeMedida === 'KG' ? 'kg' : 'un' }})</label>
-      <input type="number" class="form-control" inputmode="decimal"
+      <label class="form-label" for="qtd">Quantidade ({{ sheetMaterial ? unidade(sheetMaterial) : '' }})</label>
+      <input id="qtd" type="number" class="form-control" inputmode="decimal"
              [(ngModel)]="sheetQuantity" placeholder="0" step="0.01" min="0.01" autofocus>
     </div>
     <div class="form-group" *ngIf="sheetType === 'ENTRADA'">
-      <label class="form-label">Preço pago (R$ / {{ sheetMaterial?.unidadeMedida === 'KG' ? 'kg' : 'un' }})</label>
-      <input type="number" class="form-control" inputmode="decimal"
+      <label class="form-label" for="preco">Preço pago (R$ / {{ sheetMaterial ? unidade(sheetMaterial) : '' }})</label>
+      <input id="preco" type="number" class="form-control" inputmode="decimal"
              [(ngModel)]="sheetPrice" placeholder="0.00" step="0.01" min="0">
-      <span class="form-hint">Sugerido: {{ sheetMaterial?.preco | currency:'BRL' }}. Altere se a negociação foi diferente.</span>
+      <span class="form-hint">Sugerido: {{ sheetMaterial?.preco | currency }}. Altere se a negociação foi diferente.</span>
     </div>
     <div class="form-group">
-      <label class="form-label">Observação (opcional)</label>
-      <input type="text" class="form-control" [(ngModel)]="sheetObs" placeholder="Ex: Lote do fornecedor X">
+      <label class="form-label" for="obs">Observação (opcional)</label>
+      <input id="obs" type="text" class="form-control" [(ngModel)]="sheetObs" placeholder="Ex: Lote do fornecedor X">
     </div>
     <div class="sheet-preview" *ngIf="sheetQuantity && sheetMaterial">
-      <span>Atual: {{ formatQty(sheetMaterial.quantidadeAtual) }}</span>
+      <span>Estoque: {{ formatQty(sheetMaterial.quantidadeAtual) }}</span>
       <span>→ {{ sheetType === 'ENTRADA'
         ? formatQty(sheetMaterial.quantidadeAtual + (+sheetQuantity))
         : formatQty(sheetMaterial.quantidadeAtual - (+sheetQuantity)) }}</span>
     </div>
     <div class="sheet-preview" *ngIf="sheetType === 'ENTRADA' && sheetQuantity && sheetMaterial && !sheetPriceInvalid">
-      <span>Total da compra: {{ sheetTotal | currency:'BRL' }}</span>
-      <span>Custo médio: {{ sheetMaterial.custoMedio | currency:'BRL' }} → {{ sheetNovoCusto | currency:'BRL' }}</span>
+      <span>Total: {{ sheetTotal | currency }}</span>
+      <span>Custo médio: {{ sheetMaterial.custoMedio | currency }} → {{ sheetNovoCusto | currency }}</span>
     </div>
     <button class="btn btn-block btn-lg"
-            [class.btn-primary]="sheetType === 'ENTRADA'" [class.btn-danger]="sheetType === 'SAIDA'"
+            [class.btn-primary]="sheetType === 'ENTRADA'" [class.btn-dark]="sheetType === 'SAIDA'"
             [disabled]="!sheetQuantity || +sheetQuantity <= 0 || sheetPriceInvalid || sheetLoading"
             (click)="submitMovement()">
-      {{ sheetLoading ? 'Registrando...' : (sheetType === 'ENTRADA' ? 'Confirmar Entrada' : 'Confirmar Saída') }}
+      {{ sheetLoading ? 'Registrando...' : (sheetType === 'ENTRADA' ? 'Confirmar entrada' : 'Confirmar saída') }}
     </button>
   </div>
 </div>

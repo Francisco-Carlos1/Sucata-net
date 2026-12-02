@@ -3,3 +3,9 @@
   padding: var(--space-6) 0 var(--space-4); gap: var(--space-3);
 }
 .page-title { font-size: var(--font-size-xl); font-weight: 800; flex: 1; text-align: center; }
+
+.header-spacer { width: 36px; }
+.loading-box { padding: var(--space-8); }
+.w-200 { width: 200px; }
+.w-150 { width: 150px; }
+.form-submit { margin-top: var(--space-8); }

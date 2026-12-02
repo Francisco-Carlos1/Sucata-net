@@ -11,6 +11,8 @@ import { filter } from 'rxjs';
 export class AppComponent {
   showNav = false;
   activeRoute = '';
+  /** Menu "Mais" do celular (Cadastro, Usuários, Sair) */
+  maisAberto = false;
 
   constructor(
     public auth: AuthService,
@@ -22,6 +24,7 @@ export class AppComponent {
     ).subscribe((e: any) => {
       this.showNav = !e.urlAfterRedirects.includes('/login');
       this.activeRoute = e.urlAfterRedirects;
+      this.maisAberto = false;
     });
   }
 

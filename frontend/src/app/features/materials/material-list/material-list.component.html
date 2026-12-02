@@ -24,17 +24,19 @@
 
     <div class="mat-list" *ngIf="!loading && !error">
       <div class="card material-card" *ngFor="let m of materiais">
-        <div class="card-body mat-card-body" style="display: flex; justify-content: space-between; align-items: center;">
+        <div class="card-body mat-card-body">
           <div class="mat-card-info">
-            <span class="mat-card-name" style="font-weight: 600; font-size: 1.1rem; display: block;">{{ m.nome }}</span>
-            <span class="mat-card-detail" style="color: var(--color-text-secondary); font-size: 0.9rem;">{{ m.unidadeMedida === 'KG' ? 'Quilogramas' : 'Unidades' }} · Mín: {{ m.estoqueMinimo }}</span>
+            <span class="mat-card-name">{{ m.nome }}</span>
+            <span class="mat-card-detail">
+              {{ m.unidadeMedida === 'KG' ? 'Quilogramas' : 'Unidades' }} · Mínimo {{ m.estoqueMinimo }} · Referência {{ m.preco | currency }}
+            </span>
           </div>
-          <div class="mat-card-actions" *ngIf="auth.isAdmin" style="display: flex; gap: 8px;">
-            <button class="btn btn-ghost btn-icon-sm" (click)="editar(m.id)" title="Editar">
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+          <div class="mat-card-actions" *ngIf="auth.isAdmin">
+            <button class="btn btn-ghost btn-icon-sm" (click)="editar(m.id)" [attr.aria-label]="'Editar ' + m.nome" title="Editar">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
             </button>
-            <button class="btn btn-ghost btn-icon-sm" (click)="askDelete(m)" title="Remover" style="color: var(--color-danger)">
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash-2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+            <button class="btn btn-ghost btn-icon-sm icon-danger" (click)="askDelete(m)" [attr.aria-label]="'Remover ' + m.nome" title="Remover">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
             </button>
           </div>
         </div>
@@ -43,17 +45,17 @@
   </div>
 </div>
 
-<!-- Delete Confirmation -->
+<!-- Confirmação de remoção -->
 <div class="sheet-overlay" *ngIf="confirmDelete" (click)="cancelDelete()"></div>
-<div class="sheet" *ngIf="confirmDelete">
+<div class="sheet" *ngIf="confirmDelete" role="dialog" aria-label="Remover material">
   <div class="sheet-handle"></div>
-  <div class="sheet-body" style="text-align:center">
+  <div class="sheet-body text-center">
     <h3 class="sheet-title">Remover material?</h3>
-    <p style="color:var(--color-text-secondary);margin-bottom:var(--space-6)">
+    <p class="confirm-text">
       Deseja remover "{{ confirmDelete.nome }}"? Se houver movimentações, ele será apenas desativado.
     </p>
-    <div style="display:flex;gap:var(--space-3)">
-      <button class="btn btn-outline btn-block" (click)="cancelDelete()">Cancelar</button>
+    <div class="confirm-actions">
+      <button class="btn btn-neutral btn-block" (click)="cancelDelete()">Cancelar</button>
       <button class="btn btn-danger btn-block" (click)="doDelete()">Remover</button>
     </div>
   </div>
