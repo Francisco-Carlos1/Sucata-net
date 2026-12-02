@@ -27,23 +27,40 @@
   transition: color var(--transition-fast);
   -webkit-tap-highlight-color: transparent;
   cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
 }
 
 .nav-item.active {
   color: var(--color-primary);
 }
 
-.nav-icon {
-  font-size: 1.3rem;
-  line-height: 1;
+.nav-icon { width: 24px; height: 24px; flex-shrink: 0; }
+.top-nav .nav-icon { width: 20px; height: 20px; }
+
+/* Menu "Mais" (celular) */
+.mais-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.3); z-index: 95; }
+.mais-menu {
+  position: fixed; left: var(--space-3); right: var(--space-3);
+  bottom: calc(var(--navbar-height) + var(--safe-bottom) + var(--space-2));
+  z-index: 96; flex-direction: column; padding: var(--space-2);
+  background: var(--color-surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-md);
 }
+.mais-item {
+  display: flex; align-items: center; gap: var(--space-3); min-height: 48px; padding: 0 var(--space-3);
+  border: none; background: none; border-radius: var(--radius-md); font: inherit; font-weight: 600;
+  color: var(--color-text); text-decoration: none; cursor: pointer; text-align: left;
+}
+.mais-item:active { background: var(--color-bg); }
+.mais-sair { color: var(--color-danger); }
 
 .nav-label {
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
-  margin-top: 4px;
+  margin-top: 2px;
+  white-space: nowrap;
 }
 
 /* Desktop Navigation Styles */
@@ -92,9 +109,12 @@
   gap: 8px;
 }
 
-.top-nav .nav-item:hover {
+.top-nav .nav-item:hover,
+.top-nav .nav-item.active {
   color: var(--color-primary);
 }
+
+.top-nav .nav-item.active .nav-label { font-weight: 700; }
 
 .top-nav .nav-label {
   font-size: var(--font-size-sm);

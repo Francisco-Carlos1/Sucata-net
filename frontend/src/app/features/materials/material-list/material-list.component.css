@@ -6,12 +6,13 @@
 
 .mat-list { display: flex; flex-direction: column; gap: var(--space-3); }
 
-.mat-card-body {
-  display: flex; align-items: center; justify-content: space-between;
-}
+.mat-card-body { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.mat-card-info { display: flex; flex-direction: column; min-width: 0; }
+.mat-card-name { font-weight: 700; font-size: var(--font-size-lg); }
+.mat-card-detail { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-top: 2px; }
+.mat-card-actions { display: flex; gap: var(--space-1); flex-shrink: 0; }
+.icon-danger { color: var(--color-danger); }
 
-.mat-card-info { display: flex; flex-direction: column; }
-.mat-card-name { font-weight: 600; font-size: var(--font-size-base); }
-.mat-card-detail { font-size: var(--font-size-xs); color: var(--color-text-muted); margin-top: 2px; }
-
-.mat-card-actions { display: flex; gap: var(--space-1); }
+.text-center { text-align: center; }
+.confirm-text { color: var(--color-text-secondary); margin-bottom: var(--space-6); }
+.confirm-actions { display: flex; gap: var(--space-3); }

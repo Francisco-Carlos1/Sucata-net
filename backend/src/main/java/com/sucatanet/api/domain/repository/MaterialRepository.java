@@ -37,7 +37,4 @@ public interface MaterialRepository extends JpaRepository<Material, Long> {
     /** Valor do estoque a custo médio (quanto foi pago pelo que está no pátio). */
     @Query("SELECT COALESCE(SUM(m.quantidadeAtual * m.custoMedio), 0) FROM Material m WHERE m.ativo = true")
     BigDecimal sumValorTotalEstoque();
-
-    @Query("SELECT COALESCE(AVG(m.preco), 0) FROM Material m WHERE m.ativo = true")
-    BigDecimal avgPrecoMateriais();
 }

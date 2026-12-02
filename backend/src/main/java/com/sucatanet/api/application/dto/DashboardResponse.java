@@ -15,6 +15,8 @@ public class DashboardResponse {
     private long totalAlertas;
     private List<MaterialResponse> materiaisEmAlerta;
     private List<MovimentacaoResponse> ultimasMovimentacoes;
-    private BigDecimal precoMedioMateriais;
+    /** Compras (entradas) de hoje no horário de Brasília: quantas e quanto foi pago. */
+    private int comprasHoje;
+    private BigDecimal valorComprasHoje;
     private BigDecimal valorTotalEstoque;
 }

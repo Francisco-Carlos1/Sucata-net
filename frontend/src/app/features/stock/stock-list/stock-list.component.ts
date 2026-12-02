@@ -113,6 +113,10 @@ export class StockListComponent implements OnInit {
 
 
   formatQty(n: number): string {
-    return n % 1 === 0 ? n.toString() : n.toFixed(2);
+    return n % 1 === 0 ? n.toString() : n.toFixed(2).replace('.', ',');
+  }
+
+  unidade(m: Material): string {
+    return m.unidadeMedida === 'KG' ? 'kg' : 'un';
   }
 }

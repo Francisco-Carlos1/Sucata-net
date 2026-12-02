@@ -85,7 +85,9 @@ export interface DashboardData {
   totalAlertas: number;
   materiaisEmAlerta: Material[];
   ultimasMovimentacoes: Movimentacao[];
-  precoMedioMateriais: number;
+  /** Compras de hoje (horário de Brasília) */
+  comprasHoje: number;
+  valorComprasHoje: number;
   valorTotalEstoque: number;
 }
 
