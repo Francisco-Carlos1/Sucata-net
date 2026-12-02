@@ -71,9 +71,14 @@ public class UserService {
     }
 
     @Transactional
-    public UsuarioResponse toggleAtivoUsuario(Long id) {
+    public UsuarioResponse toggleAtivoUsuario(Long id, Long usuarioLogadoId) {
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Usuário não encontrado."));
+
+        // Impede que o admin se tranque fora do sistema desativando a própria conta
+        if (usuario.getAtivo() && usuario.getId().equals(usuarioLogadoId)) {
+            throw new IllegalArgumentException("Você não pode desativar a sua própria conta.");
+        }
 
         usuario.setAtivo(!usuario.getAtivo());
         
@@ -129,7 +134,7 @@ public class UserService {
     private String hashToken(String token) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] hash = digest.digest(token.getBytes());
+            byte[] hash = digest.digest(token.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             return Base64.getEncoder().encodeToString(hash);
         } catch (NoSuchAlgorithmException e) {
             throw new RuntimeException("Erro ao processar token de segurança", e);

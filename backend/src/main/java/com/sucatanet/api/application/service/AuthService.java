@@ -8,6 +8,7 @@ import com.sucatanet.api.domain.repository.PasswordResetTokenRepository;
 import com.sucatanet.api.domain.repository.UsuarioRepository;
 import com.sucatanet.api.infrastructure.security.CustomUserDetails;
 import com.sucatanet.api.infrastructure.security.JwtTokenProvider;
+import com.sucatanet.api.infrastructure.security.LoginAttemptService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -40,11 +41,13 @@ public class AuthService {
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final EmailService emailService;
     private final PasswordEncoder passwordEncoder;
+    private final LoginAttemptService loginAttemptService;
 
     @Value("${app.frontend.url:http://localhost:4200}")
     private String frontendUrl;
 
     public LoginResponse login(LoginRequest request) {
+        loginAttemptService.verificarBloqueio(request.getLogin());
         try {
             Authentication authentication = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(
@@ -58,6 +61,8 @@ public class AuthService {
             Usuario usuario = usuarioRepository.findByLoginAndAtivoTrue(userDetails.getUsername())
                     .orElseThrow(() -> new BadCredentialsException("Usuário não encontrado"));
 
+            loginAttemptService.registrarSucesso(request.getLogin());
+
             return LoginResponse.builder()
                     .accessToken(accessToken)
                     .refreshToken(refreshToken)
@@ -65,6 +70,7 @@ public class AuthService {
                     .build();
 
         } catch (BadCredentialsException e) {
+            loginAttemptService.registrarFalha(request.getLogin());
             throw new BadCredentialsException("Login ou senha inválidos");
         }
     }
@@ -125,6 +131,11 @@ public class AuthService {
         LocalDateTime lastAttempt = resetAttempts.get(email);
         if (lastAttempt != null && ChronoUnit.MINUTES.between(lastAttempt, LocalDateTime.now()) < 1) {
             return; // Silenciosamente falha para não revelar a política/existência ou joga erro amigável se quiser.
+        }
+        if (resetAttempts.size() > 1_000) {
+            // Evita crescimento indefinido do mapa: descarta registros com mais de 1 minuto
+            LocalDateTime limite = LocalDateTime.now().minusMinutes(1);
+            resetAttempts.values().removeIf(t -> t.isBefore(limite));
         }
         resetAttempts.put(email, LocalDateTime.now());
 

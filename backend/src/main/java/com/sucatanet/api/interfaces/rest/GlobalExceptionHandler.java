@@ -5,6 +5,10 @@ import com.sucatanet.api.domain.exception.BusinessException;
 import com.sucatanet.api.domain.exception.EstoqueInsuficienteException;
 import com.sucatanet.api.domain.exception.MaterialDuplicadoException;
 import com.sucatanet.api.domain.exception.ResourceNotFoundException;
+import com.sucatanet.api.domain.exception.TentativasExcedidasException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -41,6 +45,29 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ErrorResponse> handleBusiness(BusinessException ex) {
         return buildResponse(HttpStatus.UNPROCESSABLE_ENTITY, "Erro de negócio", ex.getMessage());
+    }
+
+    @ExceptionHandler(TentativasExcedidasException.class)
+    public ResponseEntity<ErrorResponse> handleTooManyAttempts(TentativasExcedidasException ex) {
+        return buildResponse(HttpStatus.TOO_MANY_REQUESTS, "Muitas tentativas", ex.getMessage());
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> handleUnreadableBody(HttpMessageNotReadableException ex) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "Dados inválidos",
+                "O corpo da requisição está mal formatado ou contém valores inválidos.");
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "Dados inválidos",
+                "Valor inválido para o parâmetro '" + ex.getName() + "'.");
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ErrorResponse> handleMissingParam(MissingServletRequestParameterException ex) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "Dados inválidos",
+                "Parâmetro obrigatório ausente: '" + ex.getParameterName() + "'.");
     }
 
     @ExceptionHandler(BadCredentialsException.class)

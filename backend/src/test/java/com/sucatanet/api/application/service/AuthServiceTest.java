@@ -1,6 +1,11 @@
 package com.sucatanet.api.application.service;
 
+import com.sucatanet.api.application.dto.LoginRequest;
 import com.sucatanet.api.application.dto.LoginResponse;
+import com.sucatanet.api.domain.exception.TentativasExcedidasException;
+import com.sucatanet.api.infrastructure.security.CustomUserDetails;
+import com.sucatanet.api.infrastructure.security.LoginAttemptService;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import com.sucatanet.api.application.dto.RefreshTokenRequest;
 import com.sucatanet.api.application.dto.ResetPasswordRequest;
 import com.sucatanet.api.domain.exception.BusinessException;
@@ -29,6 +34,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -59,7 +65,7 @@ class AuthServiceTest {
         tokenProvider.init();
 
         service = new AuthService(authenticationManager, tokenProvider, usuarioRepository,
-                passwordResetTokenRepository, emailService, passwordEncoder);
+                passwordResetTokenRepository, emailService, passwordEncoder, new LoginAttemptService());
 
         admin = Usuario.builder().id(1L).nome("Admin").login("admin").role(Role.ADMIN).tokenVersion(0L).build();
     }
@@ -93,6 +99,41 @@ class AuthServiceTest {
     void accessTokenNaoServeComoRefresh() {
         assertThatThrownBy(() -> service.refreshToken(refresh(tokenProvider.generateAccessToken("admin", 0L))))
                 .isInstanceOf(BadCredentialsException.class);
+    }
+
+    private LoginRequest login(String senha) {
+        LoginRequest r = new LoginRequest();
+        r.setLogin("admin");
+        r.setSenha(senha);
+        return r;
+    }
+
+    @Test
+    void loginEhBloqueadoAposCincoSenhasErradas() {
+        when(authenticationManager.authenticate(any())).thenThrow(new BadCredentialsException("x"));
+
+        for (int i = 0; i < 5; i++) {
+            assertThatThrownBy(() -> service.login(login("errada")))
+                    .isInstanceOf(BadCredentialsException.class);
+        }
+
+        // A sexta tentativa nem chega a consultar a senha
+        assertThatThrownBy(() -> service.login(login("errada")))
+                .isInstanceOf(TentativasExcedidasException.class);
+        verify(authenticationManager, times(5)).authenticate(any());
+    }
+
+    @Test
+    void loginCorretoGeraTokens() {
+        CustomUserDetails details = CustomUserDetails.fromUsuario(admin);
+        when(authenticationManager.authenticate(any()))
+                .thenReturn(new UsernamePasswordAuthenticationToken(details, null, details.getAuthorities()));
+        when(usuarioRepository.findByLoginAndAtivoTrue("admin")).thenReturn(Optional.of(admin));
+
+        LoginResponse resp = service.login(login("certa"));
+
+        assertThat(tokenProvider.isAccessToken(resp.getAccessToken())).isTrue();
+        assertThat(tokenProvider.isRefreshToken(resp.getRefreshToken())).isTrue();
     }
 
     private ResetPasswordRequest reset(String token) {
