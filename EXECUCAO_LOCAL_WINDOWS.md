@@ -6,7 +6,7 @@ Este guia detalha como preparar o ambiente e rodar o projeto de forma nativa na 
 Para rodar a aplicação localmente no Windows sem o Docker, você precisará ter instalado no seu sistema:
 
 - **Java Development Kit (JDK) 17**: Requerido pelo Spring Boot 3.x.
-- **Apache Maven (3.8+)**: Como o projeto não possui o wrapper `mvnw`, o Maven deve estar instalado e adicionado nas Variáveis de Ambiente (`PATH`) do Windows.
+- **Apache Maven**: não precisa instalar. O backend inclui o Maven Wrapper (`mvnw.cmd`), que baixa o Maven 3.9.9 automaticamente na primeira execução. Basta ter o JDK 17 com a variável `JAVA_HOME` apontando para ele.
 - **Node.js**: Versão 18 LTS ou 20 LTS (recomendável para Angular 16+).
 - **MySQL Server (8.0+)**: O banco de dados da aplicação. Recomenda-se também instalar o MySQL Workbench para facilitar a administração caso deseje uma interface gráfica.
 
@@ -50,8 +50,8 @@ Você pode fazer o seu primeiro login na aplicação utilizando:
 
 | Perfil | Usuário (`login`) | Senha |
 | --- | --- | --- |
-| **Administrador** | `admin` | `admin123` |
-| **Operador** | `operador` | `oper123` |
+| **Administrador** | `admin` | `Admin@2024Sucata` |
+| **Operador** | `operador` | `Operador@2024Net` |
 
 ## 6. Passo a Passo Completo (Comandos em Ordem)
 Aqui está a sequência exata de comandos que você deve executar no seu computador para colocar a aplicação de pé no Windows (presumindo que Java, Maven, Node e MySQL já estejam instalados e configurados no PATH).
@@ -67,8 +67,8 @@ cd C:\caminho\para\sucata-net\backend
 $env:DB_PASS="sua_senha_secreta_aqui"
 $env:DB_USER="seu_usuario_aqui"
 
-# 3. Compile e rode o servidor usando o Maven
-mvn spring-boot:run
+# 3. Compile e rode o servidor usando o Maven Wrapper
+.\mvnw.cmd spring-boot:run
 ```
 > [!TIP]
 > **Aguarde o final do log.** Quando aparecerem as linhas conectando no MySQL e inicializando na porta `8080`, deixe esta janela aberta.
@@ -88,4 +88,4 @@ npm start
 ```
 
 > [!TIP]
-> **Pronto!** O console indicará assim que o build for concluído com sucesso. Agora, acesse no navegador: [http://localhost:4200](http://localhost:4200) e utilize o login de administrador (`admin` / `admin123`).
+> **Pronto!** O console indicará assim que o build for concluído com sucesso. Agora, acesse no navegador: [http://localhost:4200](http://localhost:4200) e utilize o login de administrador (`admin` / `Admin@2024Sucata`).

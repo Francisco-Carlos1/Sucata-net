@@ -1,6 +1,7 @@
 package com.sucatanet.api.application.service;
 
 import com.sucatanet.api.application.dto.*;
+import com.sucatanet.api.domain.exception.BusinessException;
 import com.sucatanet.api.domain.model.PasswordResetToken;
 import com.sucatanet.api.domain.model.Usuario;
 import com.sucatanet.api.domain.repository.PasswordResetTokenRepository;
@@ -80,6 +81,12 @@ public class AuthService {
         Usuario usuario = usuarioRepository.findByLoginAndAtivoTrue(username)
                 .orElseThrow(() -> new BadCredentialsException("Usuário não encontrado"));
 
+        // Sessões invalidadas (ex.: após redefinir a senha) não podem gerar novos access tokens
+        Long tokenVersion = usuario.getTokenVersion() != null ? usuario.getTokenVersion() : 0L;
+        if (!tokenVersion.equals(jwtTokenProvider.getTokenVersionFromToken(refreshToken))) {
+            throw new BadCredentialsException("Sessão expirada. Faça login novamente.");
+        }
+
         String newAccessToken = jwtTokenProvider.generateAccessToken(username, usuario.getTokenVersion());
 
         return LoginResponse.builder()
@@ -155,10 +162,10 @@ public class AuthService {
         String tokenHash = hashToken(request.getToken());
 
         PasswordResetToken resetToken = passwordResetTokenRepository.findByTokenHash(tokenHash)
-                .orElseThrow(() -> new IllegalArgumentException("Token inválido ou expirado"));
+                .orElseThrow(() -> new BusinessException("Link de redefinição inválido ou expirado. Solicite um novo."));
 
         if (resetToken.getUsed() || resetToken.getExpiryDate().isBefore(LocalDateTime.now())) {
-            throw new IllegalArgumentException("Token inválido ou expirado");
+            throw new BusinessException("Link de redefinição inválido ou expirado. Solicite um novo.");
         }
 
         Usuario usuario = resetToken.getUsuario();
@@ -174,7 +181,7 @@ public class AuthService {
     private String hashToken(String token) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] hash = digest.digest(token.getBytes());
+            byte[] hash = digest.digest(token.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             return Base64.getEncoder().encodeToString(hash);
         } catch (NoSuchAlgorithmException e) {
             throw new RuntimeException("Erro ao processar token de segurança", e);

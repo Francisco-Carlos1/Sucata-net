@@ -52,6 +52,9 @@ app:
     secret: ${JWT_SECRET:sucatanet-mvp-secret-key-change-in-production-minimum-32-chars}
     access-token-expiration-ms: 86400000
     refresh-token-expiration-ms: 2592000000
+  seed:
+    admin-password: ${SEED_ADMIN_PASSWORD:Admin@2024Sucata}
+    operador-password: ${SEED_OPERADOR_PASSWORD:Operador@2024Net}
   email:
     provider: ${APP_EMAIL_PROVIDER:log}
   frontend:

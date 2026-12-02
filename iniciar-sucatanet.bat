@@ -9,7 +9,7 @@ echo.
 
 echo [1/3] Iniciando Backend (Java/Spring Boot)
 echo - Uma nova janela preta abrira para o Backend.
-start "SUCATA.net - BACKEND" cmd /k "title SUCATA.net - BACKEND && color 0B && echo ==== SUCATA.NET BACKEND ==== && echo Iniciando Spring Boot... && echo. && cd backend && mvn spring-boot:run"
+start "SUCATA.net - BACKEND" cmd /k "title SUCATA.net - BACKEND && color 0B && echo ==== SUCATA.NET BACKEND ==== && echo Iniciando Spring Boot... && echo. && cd backend && mvnw.cmd spring-boot:run"
 
 echo - Aguardando 12 segundos para o servidor subir...
 timeout /t 12 /nobreak >nul
