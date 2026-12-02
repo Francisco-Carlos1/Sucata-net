@@ -6,7 +6,8 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 
-import java.time.LocalDateTime;
+import com.sucatanet.api.infrastructure.config.FusoHorario;
+import java.time.Instant;
 
 @Data
 @Builder
@@ -19,7 +20,7 @@ public class UsuarioResponse {
     private Role role;
     private Boolean ativo;
     private Boolean pendente;
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 
     public static UsuarioResponse fromEntity(Usuario usuario) {
         return UsuarioResponse.builder()
@@ -30,7 +31,7 @@ public class UsuarioResponse {
                 .role(usuario.getRole())
                 .ativo(usuario.getAtivo())
                 .pendente(usuario.getSenha() == null)
-                .createdAt(usuario.getCreatedAt())
+                .createdAt(FusoHorario.utcParaInstant(usuario.getCreatedAt()))
                 .build();
     }
 }

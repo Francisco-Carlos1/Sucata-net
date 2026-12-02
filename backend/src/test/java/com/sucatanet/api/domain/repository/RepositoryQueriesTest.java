@@ -50,9 +50,9 @@ class RepositoryQueriesTest {
                 .preco(new BigDecimal("12.00")).build());
     }
 
-    private void mov(TipoMovimentacao tipo, String qtd, String preco) {
-        em.persist(MovimentacaoEstoque.builder()
-                .material(cobre).usuario(usuario).tipo(tipo)
+    private MovimentacaoEstoque mov(Material material, TipoMovimentacao tipo, String qtd, String preco) {
+        return em.persist(MovimentacaoEstoque.builder()
+                .material(material).usuario(usuario).tipo(tipo)
                 .quantidade(new BigDecimal(qtd))
                 .quantidadeAnterior(BigDecimal.ZERO).quantidadePosterior(BigDecimal.ZERO)
                 .precoUnitario(preco == null ? null : new BigDecimal(preco))
@@ -60,21 +60,27 @@ class RepositoryQueriesTest {
     }
 
     @Test
-    void comprasAgregadasSomamOValorPagoEmCadaCompra() {
-        mov(TipoMovimentacao.ENTRADA, "100", "10.00");
-        mov(TipoMovimentacao.ENTRADA, "50", "13.00");
-        mov(TipoMovimentacao.SAIDA, "30", null);      // saídas não entram no relatório
+    void relatorioFiltraPorTipoPeriodoEMaterial() {
+        Material latas = em.persist(Material.builder().nome("Latas").unidadeMedida(UnidadeMedida.UN).build());
+        mov(cobre, TipoMovimentacao.ENTRADA, "100", "10.00");
+        mov(cobre, TipoMovimentacao.ENTRADA, "50", "13.00");
+        mov(latas, TipoMovimentacao.ENTRADA, "40", "0.35");
+        mov(cobre, TipoMovimentacao.SAIDA, "30", null);
         em.flush();
+        LocalDateTime inicio = LocalDateTime.now().minusDays(1);
+        LocalDateTime fim = LocalDateTime.now().plusDays(1);
 
-        List<Object[]> rows = movimentacaoRepository.findComprasAgregadasPorMaterial(LocalDateTime.now().minusDays(1));
+        List<MovimentacaoEstoque> compras = movimentacaoRepository.findParaRelatorio(TipoMovimentacao.ENTRADA, inicio, fim, null);
+        List<MovimentacaoEstoque> comprasCobre = movimentacaoRepository.findParaRelatorio(TipoMovimentacao.ENTRADA, inicio, fim, cobre.getId());
+        List<MovimentacaoEstoque> saidas = movimentacaoRepository.findParaRelatorio(TipoMovimentacao.SAIDA, inicio, fim, null);
+        List<MovimentacaoEstoque> amanha = movimentacaoRepository.findParaRelatorio(TipoMovimentacao.ENTRADA, fim, fim.plusDays(1), null);
 
-        assertThat(rows).hasSize(1);
-        Object[] r = rows.get(0);
-        assertThat(r[1]).isEqualTo("Cobre");
-        assertThat(new BigDecimal(r[3].toString())).isEqualByComparingTo("150");
-        assertThat(((Number) r[4]).longValue()).isEqualTo(2L);
-        assertThat(new BigDecimal(r[5].toString())).isEqualByComparingTo("1650");
-        assertThat(new BigDecimal(r[6].toString())).isEqualByComparingTo("11");
+        assertThat(compras).hasSize(3);
+        assertThat(comprasCobre).hasSize(2).allMatch(m -> m.getMaterial().getNome().equals("Cobre"));
+        assertThat(saidas).hasSize(1);
+        assertThat(amanha).isEmpty();
+        // material e usuário vêm carregados (JOIN FETCH) para montar o relatório fora da consulta
+        assertThat(compras.get(0).getUsuario().getNome()).isEqualTo("Op");
     }
 
     @Test

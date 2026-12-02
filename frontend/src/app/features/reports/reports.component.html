@@ -1,99 +1,205 @@
 <div class="page-content fade-in">
   <div class="container">
-    <div class="section-header">
-      <h1 class="section-title">Relatório de Compras</h1>
-      <div class="period-toggle">
-        <button class="btn btn-sm" 
-                [ngClass]="periodo === 'SEMANA' ? 'btn-primary' : 'btn-outline'"
-                (click)="setPeriodo('SEMANA')">
-          Última Semana
-        </button>
-        <button class="btn btn-sm" 
-                [ngClass]="periodo === 'MES' ? 'btn-primary' : 'btn-outline'"
-                (click)="setPeriodo('MES')">
-          Último Mês
+
+    <!-- Cabeçalho que só aparece na impressão / PDF -->
+    <div class="print-only print-header">
+      <h1>SUCATA.net — {{ titulo }}</h1>
+      <p *ngIf="aba !== 'ESTOQUE'">Período: {{ descricaoPeriodo }} · {{ nomeMaterialFiltro }}</p>
+      <p *ngIf="aba === 'ESTOQUE' && estoque">Posição em {{ estoque.geradoEm | date:'dd/MM/yyyy HH:mm' }}</p>
+    </div>
+
+    <div class="section-header no-print">
+      <h1 class="section-title">Relatórios</h1>
+      <div class="actions">
+        <button class="btn btn-sm btn-outline" (click)="imprimir()" [disabled]="loading">Imprimir / PDF</button>
+        <button class="btn btn-sm btn-primary" (click)="exportarExcel()" [disabled]="loading || exportando">
+          {{ exportando ? 'Gerando...' : 'Exportar Excel' }}
         </button>
       </div>
     </div>
 
-    <!-- Loading skeleton -->
-    <div *ngIf="loading" class="reports-loading">
-      <div class="skeleton-row">
-        <div class="skeleton-card" *ngFor="let i of [1,2,3]"></div>
-      </div>
-      <div class="skeleton-table"></div>
+    <!-- Abas -->
+    <div class="toggle no-print">
+      <button class="btn" [ngClass]="aba === 'ENTRADA' ? 'btn-primary' : 'btn-outline'" (click)="mudarAba('ENTRADA')">Compras</button>
+      <button class="btn" [ngClass]="aba === 'SAIDA' ? 'btn-primary' : 'btn-outline'" (click)="mudarAba('SAIDA')">Saídas</button>
+      <button class="btn" [ngClass]="aba === 'ESTOQUE' ? 'btn-primary' : 'btn-outline'" (click)="mudarAba('ESTOQUE')">Estoque</button>
     </div>
 
-    <!-- Content loaded -->
-    <div *ngIf="!loading && report" class="reports-content">
-      
-      <!-- Summary cards -->
+    <!-- Filtros (compras e saídas) -->
+    <div class="filters no-print" *ngIf="aba !== 'ESTOQUE'">
+      <div class="chips">
+        <button *ngFor="let p of presets" class="btn btn-sm"
+                [ngClass]="preset === p.valor ? 'btn-primary' : 'btn-outline'"
+                (click)="aplicarPreset(p.valor)">{{ p.rotulo }}</button>
+      </div>
+      <div class="filter-row">
+        <ng-container *ngIf="preset === 'PERSONALIZADO'">
+          <label>De <input type="date" class="form-control" [(ngModel)]="inicio"></label>
+          <label>Até <input type="date" class="form-control" [(ngModel)]="fim"></label>
+        </ng-container>
+        <label>Material
+          <select class="form-control form-select" [(ngModel)]="materialId" (change)="preset !== 'PERSONALIZADO' && carregar()">
+            <option [ngValue]="null">Todos</option>
+            <option *ngFor="let m of materiais" [ngValue]="m.id">{{ m.nome }}</option>
+          </select>
+        </label>
+        <button *ngIf="preset === 'PERSONALIZADO'" class="btn btn-primary" [disabled]="datasInvalidas || loading" (click)="carregar()">
+          Gerar
+        </button>
+      </div>
+      <p class="period-label">{{ descricaoPeriodo }}<span *ngIf="materialId"> · {{ nomeMaterialFiltro }}</span></p>
+    </div>
+
+    <div *ngIf="loading" class="skeleton skeleton-card"></div>
+
+    <!-- ═══ Compras / Saídas ═══ -->
+    <ng-container *ngIf="!loading && aba !== 'ESTOQUE' && relatorio">
       <div class="summary-row">
-        <div class="card summary-card">
-          <div class="card-body">
-            <div class="summary-label">Materiais Distintos</div>
-            <div class="summary-value">{{ report.totalMateriais }}</div>
-            <div class="summary-sub">compras efetuadas no período</div>
+        <div class="card summary-card"><div class="card-body">
+          <div class="summary-label">{{ compras ? 'Compras' : 'Saídas' }}</div>
+          <div class="summary-value">{{ relatorio.totalMovimentacoes }}</div>
+          <div class="summary-sub">{{ relatorio.totalMateriais }} material(is)</div>
+        </div></div>
+        <div class="card summary-card"><div class="card-body">
+          <div class="summary-label">Quantidade</div>
+          <div class="summary-value">
+            <span *ngIf="relatorio.totalKg > 0">{{ relatorio.totalKg | number:'1.0-2' }} kg</span>
+            <span *ngIf="relatorio.totalKg > 0 && relatorio.totalUn > 0"> + </span>
+            <span *ngIf="relatorio.totalUn > 0">{{ relatorio.totalUn | number:'1.0-2' }} un</span>
+            <span *ngIf="!relatorio.totalKg && !relatorio.totalUn">0</span>
           </div>
-        </div>
-
-        <div class="card summary-card">
-          <div class="card-body">
-            <div class="summary-label">Quantidade de Entradas</div>
-            <div class="summary-value">{{ report.totalMovimentacoes }}</div>
-            <div class="summary-sub">movimentações do tipo ENTRADA</div>
-          </div>
-        </div>
-
-        <div class="card summary-card">
-          <div class="card-body">
-            <div class="summary-label">Valor Total Pago</div>
-            <div class="summary-value text-primary">R$ {{ report.valorTotal | number:'1.2-2' }}</div>
-            <div class="summary-sub">soma do preço negociado em cada compra</div>
-          </div>
-        </div>
+        </div></div>
+        <div class="card summary-card" *ngIf="compras"><div class="card-body">
+          <div class="summary-label">Total pago</div>
+          <div class="summary-value text-primary">{{ relatorio.valorTotal | currency }}</div>
+        </div></div>
       </div>
 
-      <!-- Empty state -->
-      <div *ngIf="report.itens.length === 0" class="empty-state">
-        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-        <p class="empty-state-title">Nenhuma compra no período</p>
-        <p class="empty-state-text">Não foram registradas movimentações de ENTRADA para o período de {{ periodo === 'SEMANA' ? '7 dias' : '30 dias' }}.</p>
+      <div *ngIf="relatorio.itens.length === 0" class="empty-state">
+        <p class="empty-state-title">{{ compras ? 'Nenhuma compra' : 'Nenhuma saída' }} no período</p>
+        <p class="empty-state-text">{{ descricaoPeriodo }} · {{ nomeMaterialFiltro }}</p>
       </div>
 
-      <!-- Material breakdown table -->
-      <div *ngIf="report.itens.length > 0" class="card table-card">
-        <div class="card-header-simple">
-          <h3>Detalhamento por Material</h3>
+      <ng-container *ngIf="relatorio.itens.length > 0">
+        <div class="card table-card">
+          <div class="card-header-simple"><h3>Resumo por material</h3></div>
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Material</th>
+                  <th class="text-right">{{ compras ? 'Compras' : 'Saídas' }}</th>
+                  <th class="text-right">Quantidade</th>
+                  <th class="text-right" *ngIf="compras">Preço médio pago</th>
+                  <th class="text-right" *ngIf="compras">Total pago</th>
+                  <th class="text-right">Custo médio atual</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let r of relatorio.resumo">
+                  <td class="font-semibold">{{ r.materialNome }}</td>
+                  <td class="text-right">{{ r.movimentacoes }}</td>
+                  <td class="text-right">{{ r.quantidade | number:'1.0-2' }} {{ unidade(r.unidadeMedida) }}</td>
+                  <td class="text-right" *ngIf="compras">{{ r.precoMedio | currency }}</td>
+                  <td class="text-right font-semibold" *ngIf="compras">{{ r.valorTotal | currency }}</td>
+                  <td class="text-right text-secondary">{{ r.custoMedioAtual | currency }}</td>
+                </tr>
+              </tbody>
+              <tfoot *ngIf="compras">
+                <tr>
+                  <td colspan="4">Total</td>
+                  <td class="text-right">{{ relatorio.valorTotal | currency }}</td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
         </div>
+
+        <div class="card table-card">
+          <div class="card-header-simple"><h3>{{ compras ? 'Cada compra' : 'Cada saída' }} ({{ relatorio.itens.length }})</h3></div>
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Data/hora</th>
+                  <th>Material</th>
+                  <th class="text-right">Quantidade</th>
+                  <th class="text-right" *ngIf="compras">Preço</th>
+                  <th class="text-right" *ngIf="compras">Total</th>
+                  <th>Registrado por</th>
+                  <th>Observação</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let i of relatorio.itens">
+                  <td class="nowrap">{{ dataHora(i.dataHora) }}</td>
+                  <td>{{ i.materialNome }}</td>
+                  <td class="text-right nowrap">{{ i.quantidade | number:'1.0-2' }} {{ unidade(i.unidadeMedida) }}</td>
+                  <td class="text-right" *ngIf="compras">{{ i.precoUnitario | currency }}</td>
+                  <td class="text-right font-semibold" *ngIf="compras">{{ i.valorTotal | currency }}</td>
+                  <td>{{ i.usuarioNome }}</td>
+                  <td class="text-secondary">{{ i.observacao }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </ng-container>
+    </ng-container>
+
+    <!-- ═══ Posição do estoque ═══ -->
+    <ng-container *ngIf="!loading && aba === 'ESTOQUE' && estoque">
+      <div class="summary-row">
+        <div class="card summary-card"><div class="card-body">
+          <div class="summary-label">Valor em estoque</div>
+          <div class="summary-value text-primary">{{ estoque.valorTotal | currency }}</div>
+          <div class="summary-sub">a custo médio</div>
+        </div></div>
+        <div class="card summary-card"><div class="card-body">
+          <div class="summary-label">Materiais</div>
+          <div class="summary-value">{{ estoque.totalMateriais }}</div>
+        </div></div>
+        <div class="card summary-card"><div class="card-body">
+          <div class="summary-label">Abaixo do mínimo</div>
+          <div class="summary-value" [class.text-danger]="estoque.totalEmAlerta > 0">{{ estoque.totalEmAlerta }}</div>
+        </div></div>
+      </div>
+
+      <div class="card table-card">
+        <div class="card-header-simple"><h3>Estoque em {{ estoque.geradoEm | date:'dd/MM/yyyy HH:mm' }}</h3></div>
         <div class="table-responsive">
           <table class="table">
             <thead>
               <tr>
                 <th>Material</th>
-                <th class="text-right">Entradas</th>
-                <th class="text-right">Qtd. Comprada</th>
-                <th class="text-right">Preço Médio Pago</th>
-                <th class="text-right">Custo Médio Atual</th>
-                <th class="text-right">Valor Pago</th>
+                <th class="text-right">Quantidade</th>
+                <th class="text-right">Mínimo</th>
+                <th class="text-right">Custo médio</th>
+                <th class="text-right">Valor</th>
+                <th>Situação</th>
               </tr>
             </thead>
             <tbody>
-              <tr *ngFor="let item of report.itens">
-                <td class="font-semibold">{{ item.materialNome }}</td>
-                <td class="text-right text-secondary">{{ item.totalEntradas }}</td>
-                <td class="text-right font-semibold">
-                  {{ item.quantidade | number:'1.2-2' }} <span class="unit-label">{{ getUnidadeLabel(item.unidadeMedida) }}</span>
-                </td>
-                <td class="text-right text-secondary">R$ {{ item.precoMedioCompra | number:'1.2-2' }}</td>
-                <td class="text-right text-secondary">R$ {{ item.custoMedioAtual | number:'1.2-2' }}</td>
-                <td class="text-right text-primary font-semibold">R$ {{ item.valorTotal | number:'1.2-2' }}</td>
+              <tr *ngFor="let i of estoque.itens">
+                <td class="font-semibold">{{ i.materialNome }}</td>
+                <td class="text-right nowrap">{{ i.quantidade | number:'1.0-2' }} {{ unidade(i.unidadeMedida) }}</td>
+                <td class="text-right text-secondary">{{ i.estoqueMinimo | number:'1.0-2' }}</td>
+                <td class="text-right">{{ i.custoMedio | currency }}</td>
+                <td class="text-right font-semibold">{{ i.valorEstoque | currency }}</td>
+                <td [class.text-danger]="i.emAlerta">{{ i.emAlerta ? 'Abaixo do mínimo' : 'OK' }}</td>
               </tr>
             </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="4">Total</td>
+                <td class="text-right">{{ estoque.valorTotal | currency }}</td>
+                <td></td>
+              </tr>
+            </tfoot>
           </table>
         </div>
       </div>
-
-    </div>
+    </ng-container>
   </div>
 </div>

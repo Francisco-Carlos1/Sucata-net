@@ -40,16 +40,18 @@ public interface MovimentacaoEstoqueRepository extends JpaRepository<Movimentaca
     boolean existsByMaterialId(Long materialId);
 
     /**
-     * Compras (ENTRADA) por material desde a data informada. Colunas:
-     * [0] id, [1] nome, [2] unidade, [3] quantidade, [4] nº de compras,
-     * [5] valor pago (Σ quantidade × preço negociado), [6] custo médio atual.
+     * Movimentações de um tipo no intervalo [inicio, fim) em UTC, opcionalmente de um material,
+     * em ordem cronológica. Base dos relatórios de compras e saídas.
      */
-    @Query("SELECT m.material.id, m.material.nome, m.material.unidadeMedida, " +
-           "SUM(m.quantidade), COUNT(m), " +
-           "SUM(m.quantidade * COALESCE(m.precoUnitario, 0)), m.material.custoMedio " +
-           "FROM MovimentacaoEstoque m " +
-           "WHERE m.tipo = 'ENTRADA' AND m.createdAt >= :dataInicio " +
-           "GROUP BY m.material.id, m.material.nome, m.material.unidadeMedida, m.material.custoMedio " +
-           "ORDER BY SUM(m.quantidade) DESC")
-    List<Object[]> findComprasAgregadasPorMaterial(@Param("dataInicio") LocalDateTime dataInicio);
+    @Query("SELECT m FROM MovimentacaoEstoque m " +
+           "JOIN FETCH m.material " +
+           "JOIN FETCH m.usuario " +
+           "WHERE m.tipo = :tipo " +
+           "AND m.createdAt >= :inicio AND m.createdAt < :fim " +
+           "AND (:materialId IS NULL OR m.material.id = :materialId) " +
+           "ORDER BY m.createdAt ASC, m.id ASC")
+    List<MovimentacaoEstoque> findParaRelatorio(@Param("tipo") TipoMovimentacao tipo,
+                                                @Param("inicio") LocalDateTime inicio,
+                                                @Param("fim") LocalDateTime fim,
+                                                @Param("materialId") Long materialId);
 }
