@@ -83,3 +83,9 @@ management:
       show-details: when-authorized
       probes:
         enabled: true
+  health:
+    # E-mail é opcional (APP_EMAIL_PROVIDER=log por padrão): sem SMTP configurado,
+    # a verificação de e-mail deixava o /actuator/health em 503 DOWN e o
+    # health check do Render considerava a API fora do ar.
+    mail:
+      enabled: false
