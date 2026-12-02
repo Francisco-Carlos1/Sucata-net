@@ -123,24 +123,73 @@ export interface CreateUserRequest {
   role: 'ADMIN' | 'OPERADOR';
 }
 
-export interface MaterialReportItem {
+// ─── Relatórios ─────────────────────────────────────────────
+
+export type TipoRelatorio = 'ENTRADA' | 'SAIDA';
+
+export interface RelatorioFiltro {
+  tipo: TipoRelatorio;
+  /** yyyy-MM-dd, horário de Brasília, inclusive */
+  inicio: string;
+  fim: string;
+  materialId?: number | null;
+}
+
+export interface ResumoMaterial {
   materialId: number;
   materialNome: string;
-  unidadeMedida: string;
+  unidadeMedida: 'KG' | 'UN';
   quantidade: number;
-  totalEntradas: number;
-  precoMedioCompra: number;
-  valorTotal: number;
+  movimentacoes: number;
+  /** Só em compras */
+  valorTotal: number | null;
+  precoMedio: number | null;
   custoMedioAtual: number;
 }
 
-export interface ReportResponse {
-  periodo: 'SEMANA' | 'MES';
-  dataInicio: string;
-  dataFim: string;
-  totalQuantidade: number;
-  totalMateriais: number;
+export interface ItemRelatorio {
+  id: number;
+  dataHora: string;
+  materialId: number;
+  materialNome: string;
+  unidadeMedida: 'KG' | 'UN';
+  quantidade: number;
+  precoUnitario: number | null;
+  valorTotal: number | null;
+  usuarioNome: string;
+  observacao: string | null;
+}
+
+export interface RelatorioMovimentacoes {
+  tipo: TipoRelatorio;
+  inicio: string;
+  fim: string;
+  materialId: number | null;
+  materialNome: string | null;
   totalMovimentacoes: number;
+  totalMateriais: number;
+  totalKg: number;
+  totalUn: number;
+  valorTotal: number | null;
+  resumo: ResumoMaterial[];
+  itens: ItemRelatorio[];
+}
+
+export interface ItemEstoque {
+  materialId: number;
+  materialNome: string;
+  unidadeMedida: 'KG' | 'UN';
+  quantidade: number;
+  estoqueMinimo: number;
+  custoMedio: number;
+  valorEstoque: number;
+  emAlerta: boolean;
+}
+
+export interface PosicaoEstoque {
+  geradoEm: string;
+  totalMateriais: number;
+  totalEmAlerta: number;
   valorTotal: number;
-  itens: MaterialReportItem[];
+  itens: ItemEstoque[];
 }

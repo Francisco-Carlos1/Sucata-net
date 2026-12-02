@@ -7,7 +7,8 @@ import lombok.Builder;
 import lombok.Data;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import com.sucatanet.api.infrastructure.config.FusoHorario;
+import java.time.Instant;
 
 @Data
 @Builder
@@ -26,7 +27,7 @@ public class MovimentacaoResponse {
     private BigDecimal precoUnitario;
     private BigDecimal valorTotal;
     private String observacao;
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 
     public static MovimentacaoResponse fromEntity(MovimentacaoEstoque mov) {
         return MovimentacaoResponse.builder()
@@ -44,7 +45,7 @@ public class MovimentacaoResponse {
                 .valorTotal(mov.getPrecoUnitario() == null ? null
                         : mov.getQuantidade().multiply(mov.getPrecoUnitario()).setScale(2, java.math.RoundingMode.HALF_UP))
                 .observacao(mov.getObservacao())
-                .createdAt(mov.getCreatedAt())
+                .createdAt(FusoHorario.utcParaInstant(mov.getCreatedAt()))
                 .build();
     }
 }

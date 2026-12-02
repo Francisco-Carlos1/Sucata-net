@@ -7,7 +7,8 @@ import lombok.Builder;
 import lombok.Data;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import com.sucatanet.api.infrastructure.config.FusoHorario;
+import java.time.Instant;
 
 @Data
 @Builder
@@ -23,8 +24,8 @@ public class MaterialResponse {
     private BigDecimal valorEstoque;
     private boolean emAlerta;
     private boolean ativo;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
+    private Instant createdAt;
+    private Instant updatedAt;
 
     public static MaterialResponse fromEntity(Material material) {
         return MaterialResponse.builder()
@@ -39,8 +40,8 @@ public class MaterialResponse {
                 .valorEstoque(material.getValorEstoque())
                 .emAlerta(material.isEmAlerta())
                 .ativo(material.getAtivo())
-                .createdAt(material.getCreatedAt())
-                .updatedAt(material.getUpdatedAt())
+                .createdAt(FusoHorario.utcParaInstant(material.getCreatedAt()))
+                .updatedAt(FusoHorario.utcParaInstant(material.getUpdatedAt()))
                 .build();
     }
 }

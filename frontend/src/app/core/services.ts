@@ -1,11 +1,11 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { BehaviorSubject, Observable, tap, catchError, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, tap, catchError, throwError, map } from 'rxjs';
 import { Router } from '@angular/router';
 import {
   LoginRequest, LoginResponse, Usuario, Material, MaterialRequest,
   MovimentacaoRequest, Movimentacao, DashboardData, Page, TipoMovimentacao,
-  UserResponse, CreateUserRequest, ReportResponse
+  UserResponse, CreateUserRequest, RelatorioFiltro, RelatorioMovimentacoes, PosicaoEstoque
 } from './models';
 
 import { environment } from '../../environments/environment';
@@ -176,9 +176,40 @@ export class UserService {
 export class ReportService {
   constructor(private http: HttpClient) {}
 
-  obterRelatorioCompras(periodo: 'SEMANA' | 'MES'): Observable<ReportResponse> {
-    return this.http.get<ReportResponse>(`${API}/relatorios/compras`, {
-      params: new HttpParams().set('periodo', periodo)
-    });
+  movimentacoes(filtro: RelatorioFiltro): Observable<RelatorioMovimentacoes> {
+    return this.http.get<RelatorioMovimentacoes>(`${API}/relatorios/movimentacoes`, { params: this.params(filtro) });
+  }
+
+  estoque(): Observable<PosicaoEstoque> {
+    return this.http.get<PosicaoEstoque>(`${API}/relatorios/estoque`);
+  }
+
+  /** Baixa o Excel com os mesmos filtros do relatório na tela. */
+  baixarExcelMovimentacoes(filtro: RelatorioFiltro): Observable<void> {
+    return this.baixar(`${API}/relatorios/movimentacoes/excel`, this.params(filtro), 'relatorio.xlsx');
+  }
+
+  baixarExcelEstoque(): Observable<void> {
+    return this.baixar(`${API}/relatorios/estoque/excel`, new HttpParams(), 'estoque.xlsx');
+  }
+
+  private params(f: RelatorioFiltro): HttpParams {
+    let p = new HttpParams().set('tipo', f.tipo).set('inicio', f.inicio).set('fim', f.fim);
+    if (f.materialId) p = p.set('materialId', f.materialId);
+    return p;
+  }
+
+  private baixar(url: string, params: HttpParams, nomePadrao: string): Observable<void> {
+    return this.http.get(url, { params, responseType: 'blob', observe: 'response' }).pipe(
+      map(res => {
+        const disposition = res.headers.get('Content-Disposition') || '';
+        const nome = /filename="?([^";]+)"?/.exec(disposition)?.[1] || nomePadrao;
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(res.body as Blob);
+        link.download = nome;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      })
+    );
   }
 }
