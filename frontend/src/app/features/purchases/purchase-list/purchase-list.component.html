@@ -1,0 +1,106 @@
+<div class="page-content fade-in">
+  <div class="container">
+    <div class="section-header cabecalho">
+      <h1 class="section-title">Compras</h1>
+      <a routerLink="/compras/nova" class="btn btn-primary">+ Nova compra</a>
+    </div>
+
+    <!-- Quanto falta pagar -->
+    <button type="button" class="a-pagar" *ngIf="pendentes && pendentes.quantidade > 0" (click)="verAPagar()">
+      <span>
+        <span class="a-pagar-rotulo">A pagar</span>
+        <strong class="a-pagar-valor">{{ pendentes.valor | currency }}</strong>
+      </span>
+      <span class="a-pagar-sub">{{ pendentes.quantidade }} {{ pendentes.quantidade === 1 ? 'compra' : 'compras' }} não {{ pendentes.quantidade === 1 ? 'paga' : 'pagas' }} · ver</span>
+    </button>
+
+    <!-- Filtros -->
+    <div class="filtros">
+      <div class="search-bar">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" class="form-control" placeholder="Buscar vendedor, material ou nº da compra"
+               aria-label="Buscar compras" [(ngModel)]="busca" (input)="aoDigitar()">
+      </div>
+
+      <div class="chips" role="group" aria-label="Período">
+        <button *ngFor="let p of periodos" type="button" class="btn btn-sm"
+                [ngClass]="periodo === p.valor ? 'btn-primary' : 'btn-outline'"
+                (click)="escolherPeriodo(p.valor)">{{ p.rotulo }}</button>
+      </div>
+
+      <div class="linha-filtros">
+        <ng-container *ngIf="periodo === 'PERSONALIZADO'">
+          <label>De <input type="date" class="form-control" [(ngModel)]="inicio" (change)="carregar()"></label>
+          <label>Até <input type="date" class="form-control" [(ngModel)]="fim" (change)="carregar()"></label>
+        </ng-container>
+        <label>Situação
+          <select class="form-control form-select" [(ngModel)]="situacao" (change)="carregar()">
+            <option value="">Todas</option>
+            <option value="PENDENTE">Não pagas</option>
+            <option value="PAGO">Pagas</option>
+            <option value="CANCELADAS">Canceladas</option>
+          </select>
+        </label>
+        <label>Pagamento
+          <select class="form-control form-select" [(ngModel)]="forma" (change)="carregar()">
+            <option [ngValue]="null">Todos</option>
+            <option *ngFor="let f of formas" [ngValue]="f.valor">{{ f.nome }}</option>
+          </select>
+        </label>
+        <label>Material
+          <select class="form-control form-select" [(ngModel)]="materialId" (change)="carregar()">
+            <option [ngValue]="null">Todos</option>
+            <option *ngFor="let m of materiais" [ngValue]="m.id">{{ m.nome }}</option>
+          </select>
+        </label>
+      </div>
+      <button *ngIf="filtrosAtivos" type="button" class="btn-link" (click)="limpar()">Limpar filtros</button>
+    </div>
+
+    <div *ngIf="carregando">
+      <div class="skeleton skeleton-card" *ngFor="let i of [1, 2, 3]"></div>
+    </div>
+
+    <ng-container *ngIf="!carregando && !erro">
+      <p class="resumo" *ngIf="compras.length > 0">
+        {{ compras.length }} {{ compras.length === 1 ? 'compra' : 'compras' }} · {{ totalValor | currency }} · {{ totalPeso }}
+        <span *ngIf="compras.length >= limite"> (mostrando as {{ limite }} mais recentes)</span>
+      </p>
+
+      <div *ngIf="compras.length === 0" class="empty-state">
+        <p class="empty-state-title">{{ filtrosAtivos ? 'Nenhuma compra encontrada' : 'Nenhuma compra registrada' }}</p>
+        <p class="empty-state-text">{{ filtrosAtivos ? 'Tente outros filtros.' : 'Toque em Nova compra para registrar a primeira.' }}</p>
+      </div>
+
+      <ul class="lista" *ngIf="compras.length > 0">
+        <li *ngFor="let c of compras">
+          <div class="card compra" [class.cancelada]="c.cancelada">
+            <a class="compra-info" [routerLink]="['/compras', c.id]" [attr.aria-label]="'Ver compra nº ' + c.id">
+              <div class="compra-topo">
+                <strong class="compra-nome">{{ c.vendedorNome || 'Compra nº ' + c.id }}</strong>
+                <span class="badge" [ngClass]="c.cancelada ? 'badge-danger' : c.statusPagamento === 'PAGO' ? 'badge-success' : 'badge-warning'">
+                  {{ c.cancelada ? 'Cancelada' : c.statusPagamento === 'PAGO' ? 'Pago' : 'Não pago' }}
+                </span>
+              </div>
+              <span class="compra-meta">Nº {{ c.id }} · {{ dataHoraBr(c.createdAt) }} · {{ nomeFormaPagamento(c.formaPagamento) }}</span>
+              <span class="compra-materiais">{{ materiaisDe(c) }}</span>
+              <span class="compra-pix" *ngIf="c.chavePix && c.statusPagamento === 'PENDENTE' && !c.cancelada">Pix: {{ c.chavePix }}</span>
+            </a>
+            <div class="compra-lado">
+              <a class="compra-valor" [routerLink]="['/compras', c.id]" tabindex="-1">{{ c.valorTotal | currency }}</a>
+              <button *ngIf="c.statusPagamento === 'PENDENTE' && !c.cancelada" type="button" class="btn btn-sm btn-outline"
+                      (click)="marcarComoPaga(c, $event)" [disabled]="pagandoId === c.id">
+                {{ pagandoId === c.id ? '...' : 'Marcar paga' }}
+              </button>
+            </div>
+          </div>
+        </li>
+      </ul>
+    </ng-container>
+
+    <div *ngIf="erro && !carregando" class="empty-state">
+      <p class="empty-state-title">Erro ao carregar</p>
+      <button class="btn btn-primary" (click)="carregar()">Tentar novamente</button>
+    </div>
+  </div>
+</div>

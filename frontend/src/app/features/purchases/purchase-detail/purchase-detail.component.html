@@ -1,0 +1,109 @@
+<div class="page-content fade-in">
+  <div class="container estreito">
+    <header class="page-head no-print">
+      <a routerLink="/compras" class="btn-link">← Compras</a>
+    </header>
+
+    <div *ngIf="carregando" class="skeleton skeleton-card"></div>
+
+    <div *ngIf="erro && !carregando" class="empty-state">
+      <p class="empty-state-title">Compra não encontrada</p>
+      <a routerLink="/compras" class="btn btn-primary">Voltar para Compras</a>
+    </div>
+
+    <ng-container *ngIf="compra && !carregando">
+      <div class="alert-banner aviso-ok no-print" *ngIf="acabouDeRegistrar && !compra.cancelada" role="status">
+        ✓ Compra registrada. O estoque e o custo médio já foram atualizados.
+      </div>
+
+      <!-- Comprovante -->
+      <section class="card comprovante">
+        <div class="card-body">
+          <div class="topo">
+            <div>
+              <p class="rotulo">Comprovante de compra</p>
+              <h1 class="numero">Nº {{ compra.id }}</h1>
+              <p class="data">{{ dataHoraBr(compra.createdAt) }}</p>
+            </div>
+            <span class="badge" [ngClass]="compra.cancelada ? 'badge-danger' : compra.statusPagamento === 'PAGO' ? 'badge-success' : 'badge-warning'">
+              {{ compra.cancelada ? 'Cancelada' : compra.statusPagamento === 'PAGO' ? 'Pago' : 'Não pago' }}
+            </span>
+          </div>
+
+          <dl class="dados">
+            <div *ngIf="compra.vendedorNome"><dt>Vendedor</dt><dd>{{ compra.vendedorNome }}</dd></div>
+            <div><dt>Pagamento</dt><dd>{{ nomeFormaPagamento(compra.formaPagamento) }}</dd></div>
+            <div *ngIf="compra.chavePix"><dt>Chave Pix</dt><dd class="quebra">{{ compra.chavePix }}</dd></div>
+            <div *ngIf="compra.pagoEm && !compra.cancelada"><dt>Pago em</dt><dd>{{ dataHoraBr(compra.pagoEm) }}</dd></div>
+            <div><dt>Registrado por</dt><dd>{{ compra.usuarioNome }}</dd></div>
+            <div *ngIf="compra.observacao"><dt>Observação</dt><dd>{{ compra.observacao }}</dd></div>
+          </dl>
+
+          <table class="table itens">
+            <thead>
+              <tr><th>Material</th><th class="text-right">Peso</th><th class="text-right">Preço</th><th class="text-right">Total</th></tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let i of compra.itens">
+                <td>{{ i.materialNome }}</td>
+                <td class="text-right nowrap">{{ qtdBr(i.quantidade) }} {{ unidade(i.unidadeMedida) }}</td>
+                <td class="text-right nowrap">{{ i.precoUnitario | currency }}</td>
+                <td class="text-right nowrap">{{ i.valorTotal | currency }}</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr><td>Total</td><td class="text-right nowrap">{{ pesoTotal(compra) }}</td><td></td>
+                <td class="text-right nowrap">{{ compra.valorTotal | currency }}</td></tr>
+            </tfoot>
+          </table>
+
+          <p class="assinatura">Assinatura: ______________________________</p>
+
+          <div class="cancelada" *ngIf="compra.cancelada">
+            Cancelada em {{ dataHoraBr(compra.canceladaEm!) }} por {{ compra.canceladaPorNome }}.
+            <span *ngIf="compra.motivoCancelamento">Motivo: {{ compra.motivoCancelamento }}.</span>
+            O estoque foi devolvido.
+          </div>
+        </div>
+      </section>
+
+      <!-- Ações -->
+      <div class="acoes no-print">
+        <button *ngIf="!compra.cancelada" class="btn btn-block btn-lg"
+                [ngClass]="compra.statusPagamento === 'PAGO' ? 'btn-outline' : 'btn-primary'"
+                (click)="alternarPagamento()" [disabled]="salvando">
+          {{ compra.statusPagamento === 'PAGO' ? 'Marcar como não paga' : 'Marcar como paga' }}
+        </button>
+
+        <div class="grade">
+          <button *ngIf="podeCompartilhar" class="btn btn-outline" (click)="compartilhar()">Compartilhar</button>
+          <button class="btn btn-outline" (click)="whatsapp()">WhatsApp</button>
+          <button class="btn btn-outline" (click)="copiar()">Copiar texto</button>
+          <button class="btn btn-outline" (click)="imprimir()">Imprimir / PDF</button>
+        </div>
+
+        <a routerLink="/compras/nova" class="btn btn-neutral btn-block">+ Nova compra</a>
+
+        <button *ngIf="!compra.cancelada && !mostrarCancelar" class="btn btn-ghost btn-block perigo"
+                (click)="mostrarCancelar = true">Cancelar compra</button>
+
+        <div class="card caixa-cancelar" *ngIf="mostrarCancelar">
+          <div class="card-body">
+            <p><strong>Cancelar a compra nº {{ compra.id }}?</strong></p>
+            <p class="form-hint">Os materiais saem do estoque e o custo médio volta ao que era antes. A compra continua no histórico, marcada como cancelada.</p>
+            <div class="form-group">
+              <label class="form-label" for="motivo">Motivo (opcional)</label>
+              <input id="motivo" class="form-control" [(ngModel)]="motivo" maxlength="255" placeholder="Ex: registrada errada">
+            </div>
+            <div class="grade">
+              <button class="btn btn-outline" (click)="mostrarCancelar = false" [disabled]="salvando">Voltar</button>
+              <button class="btn btn-danger" (click)="confirmarCancelamento()" [disabled]="salvando">
+                {{ salvando ? 'Cancelando...' : 'Cancelar compra' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+</div>

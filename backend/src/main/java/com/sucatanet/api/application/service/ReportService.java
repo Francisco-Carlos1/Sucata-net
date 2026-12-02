@@ -6,6 +6,7 @@ import com.sucatanet.api.application.dto.RelatorioMovimentacoesResponse.Item;
 import com.sucatanet.api.application.dto.RelatorioMovimentacoesResponse.ResumoMaterial;
 import com.sucatanet.api.domain.exception.BusinessException;
 import com.sucatanet.api.domain.exception.ResourceNotFoundException;
+import com.sucatanet.api.domain.model.Compra;
 import com.sucatanet.api.domain.model.Material;
 import com.sucatanet.api.domain.model.MovimentacaoEstoque;
 import com.sucatanet.api.domain.model.TipoMovimentacao;
@@ -79,6 +80,7 @@ public class ReportService {
         for (MovimentacaoEstoque m : movimentacoes) {
             Material mat = m.getMaterial();
             BigDecimal valor = compras ? valorDaCompra(m) : null;
+            Compra compra = compras ? m.getCompra() : null;
 
             itens.add(Item.builder()
                     .id(m.getId())
@@ -91,6 +93,9 @@ public class ReportService {
                     .valorTotal(valor)
                     .usuarioNome(m.getUsuario().getNome())
                     .observacao(m.getObservacao())
+                    .compraId(compra != null ? compra.getId() : null)
+                    .vendedorNome(compra != null ? compra.getVendedorNome() : null)
+                    .situacaoPagamento(compra != null ? compra.getStatusPagamento().getDescricao() : null)
                     .build());
 
             ResumoMaterial r = resumoPorMaterial.computeIfAbsent(mat.getId(), id -> ResumoMaterial.builder()

@@ -99,7 +99,7 @@
 .top-nav-links {
   display: flex;
   align-items: center;
-  gap: var(--space-6);
+  gap: var(--space-5);
 }
 
 .top-nav .nav-item {

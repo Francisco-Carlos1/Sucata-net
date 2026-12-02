@@ -5,6 +5,7 @@ import com.sucatanet.api.application.dto.MovimentacaoResponse;
 import com.sucatanet.api.domain.exception.BusinessException;
 import com.sucatanet.api.domain.exception.EstoqueInsuficienteException;
 import com.sucatanet.api.domain.exception.ResourceNotFoundException;
+import com.sucatanet.api.domain.model.Compra;
 import com.sucatanet.api.domain.model.Material;
 import com.sucatanet.api.domain.model.MovimentacaoEstoque;
 import com.sucatanet.api.domain.model.TipoMovimentacao;
@@ -30,78 +31,114 @@ public class MovimentacaoService {
     private final MaterialRepository materialRepository;
     private final AuthService authService;
 
+    /**
+     * Saídas e ajustes avulsos. Entradas não passam por aqui: toda entrada é uma compra
+     * (com vendedor e pagamento) e é registrada pela tela Compras.
+     */
     @Transactional
     public MovimentacaoResponse registrar(MovimentacaoRequest request) {
-        // 1. Get authenticated user
+        if (request.getTipo() == TipoMovimentacao.ENTRADA) {
+            throw new BusinessException("Entradas são registradas pela tela Compras.");
+        }
+        if (request.getPrecoUnitario() != null) {
+            throw new BusinessException("O preço só pode ser informado em compras.");
+        }
+
         Usuario usuario = authService.getAuthenticatedUsuario();
-
-        // 2. Lock material for atomic update
-        Material material = materialRepository.findByIdComLock(request.getMaterialId())
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Material não encontrado com id: " + request.getMaterialId()));
-
-        // 3. Validate active material
+        Material material = buscarComLock(request.getMaterialId());
         if (!material.getAtivo()) {
             throw new ResourceNotFoundException("Material está desativado");
         }
 
-        // 4. Purchase price: only purchases (ENTRADA) carry a price and change the average cost.
-        //    Without an informed price, the material's reference price is used.
-        BigDecimal precoUnitario = null;
-        if (request.getTipo() == TipoMovimentacao.ENTRADA) {
-            precoUnitario = request.getPrecoUnitario() != null
-                    ? request.getPrecoUnitario()
-                    : material.getPreco();
-            material.aplicarCompra(request.getQuantidade(), precoUnitario);
-        } else if (request.getPrecoUnitario() != null) {
-            throw new BusinessException("O preço só pode ser informado em entradas (compras).");
-        }
+        MovimentacaoEstoque movimentacao = movimentar(material, usuario, request.getTipo(),
+                request.getQuantidade(), null, request.getObservacao(), null);
+        return MovimentacaoResponse.fromEntity(movimentacao);
+    }
 
-        // 5. Calculate new balance
+    /**
+     * Entrada de um item de compra: soma ao estoque e recalcula o custo médio com o preço negociado.
+     * O material deve vir travado ({@link #buscarComLock}) pela transação da compra.
+     */
+    public MovimentacaoEstoque registrarEntradaDeCompra(Compra compra, Material material, Usuario usuario,
+                                                 BigDecimal quantidade, BigDecimal precoUnitario) {
+        if (!material.getAtivo()) {
+            throw new BusinessException("O material " + material.getNome() + " está desativado.");
+        }
+        material.aplicarCompra(quantidade, precoUnitario);
+        return movimentar(material, usuario, TipoMovimentacao.ENTRADA, quantidade, precoUnitario,
+                observacaoDaCompra(compra), compra);
+    }
+
+    /**
+     * Cancelamento de um item de compra: retira do estoque o que entrou e desfaz o efeito no custo médio.
+     * Recusa se parte do material já saiu e o estoque não cobre mais a quantidade comprada.
+     */
+    public MovimentacaoEstoque estornarEntradaDeCompra(Compra compra, MovimentacaoEstoque entrada, Material material,
+                                                Usuario usuario) {
+        BigDecimal quantidade = entrada.getQuantidade();
+        if (material.getQuantidadeAtual().compareTo(quantidade) < 0) {
+            throw new EstoqueInsuficienteException(String.format(
+                    "Não dá para cancelar: a compra tem %s %s de %s, mas só restam %s %s no estoque.",
+                    quantidade.stripTrailingZeros().toPlainString(), material.getUnidadeMedida().getDescricao(),
+                    material.getNome(),
+                    material.getQuantidadeAtual().stripTrailingZeros().toPlainString(),
+                    material.getUnidadeMedida().getDescricao()));
+        }
+        material.estornarCompra(quantidade, entrada.getPrecoUnitario() != null ? entrada.getPrecoUnitario() : BigDecimal.ZERO);
+        return movimentar(material, usuario, TipoMovimentacao.AJUSTE_NEGATIVO, quantidade, null,
+                "Cancelamento da compra nº " + compra.getId(), compra);
+    }
+
+    public Material buscarComLock(Long materialId) {
+        return materialRepository.findByIdComLock(materialId)
+                .orElseThrow(() -> new ResourceNotFoundException("Material não encontrado com id: " + materialId));
+    }
+
+    /** Grava a movimentação (imutável) com o saldo anterior e posterior e atualiza o estoque do material. */
+    private MovimentacaoEstoque movimentar(Material material, Usuario usuario, TipoMovimentacao tipo,
+                                           BigDecimal quantidade, BigDecimal precoUnitario,
+                                           String observacao, Compra compra) {
         BigDecimal quantidadeAnterior = material.getQuantidadeAtual();
         BigDecimal quantidadePosterior;
 
-        if (request.getTipo().aumentaEstoque()) {
-            quantidadePosterior = quantidadeAnterior.add(request.getQuantidade());
+        if (tipo.aumentaEstoque()) {
+            quantidadePosterior = quantidadeAnterior.add(quantidade);
         } else {
-            // Validate sufficient stock for SAIDA and AJUSTE_NEGATIVO
-            if (quantidadeAnterior.compareTo(request.getQuantidade()) < 0) {
+            if (quantidadeAnterior.compareTo(quantidade) < 0) {
                 throw new EstoqueInsuficienteException(
                         String.format("Estoque insuficiente. Só tem %s %s de %s.",
                                 quantidadeAnterior.stripTrailingZeros().toPlainString(),
                                 material.getUnidadeMedida().getDescricao(),
                                 material.getNome()));
             }
-            quantidadePosterior = quantidadeAnterior.subtract(request.getQuantidade());
+            quantidadePosterior = quantidadeAnterior.subtract(quantidade);
         }
 
-        // 5. Create immutable movement record
-        MovimentacaoEstoque movimentacao = MovimentacaoEstoque.builder()
+        MovimentacaoEstoque movimentacao = movimentacaoRepository.save(MovimentacaoEstoque.builder()
                 .material(material)
                 .usuario(usuario)
-                .tipo(request.getTipo())
-                .quantidade(request.getQuantidade())
+                .tipo(tipo)
+                .quantidade(quantidade)
                 .quantidadeAnterior(quantidadeAnterior)
                 .quantidadePosterior(quantidadePosterior)
                 .precoUnitario(precoUnitario)
-                .observacao(request.getObservacao())
-                .build();
+                .observacao(observacao)
+                .compra(compra)
+                .build());
 
-        movimentacao = movimentacaoRepository.save(movimentacao);
-
-        // 6. Update material stock
         material.setQuantidadeAtual(quantidadePosterior);
         materialRepository.save(material);
 
         log.info("Movimentação registrada: {} {} {} de {} (estoque: {} → {})",
-                request.getTipo(),
-                request.getQuantidade(),
-                material.getUnidadeMedida().getDescricao(),
-                material.getNome(),
-                quantidadeAnterior,
-                quantidadePosterior);
+                tipo, quantidade, material.getUnidadeMedida().getDescricao(), material.getNome(),
+                quantidadeAnterior, quantidadePosterior);
+        return movimentacao;
+    }
 
-        return MovimentacaoResponse.fromEntity(movimentacao);
+    private static String observacaoDaCompra(Compra compra) {
+        String obs = "Compra nº " + compra.getId()
+                + (compra.getVendedorNome() != null ? " · " + compra.getVendedorNome() : "");
+        return obs.length() > 500 ? obs.substring(0, 500) : obs;
     }
 
     @Transactional(readOnly = true)

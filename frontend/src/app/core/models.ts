@@ -77,7 +77,102 @@ export interface Movimentacao {
   precoUnitario?: number | null;
   valorTotal?: number | null;
   observacao?: string;
+  /** Compra que originou a movimentação (entrada ou cancelamento) */
+  compraId?: number | null;
   createdAt: string;
+}
+
+/** Nome da movimentação para o Início e o Histórico. Entradas são compras. */
+export function rotuloMovimentacao(mov: Pick<Movimentacao, 'tipo' | 'compraId'>): string {
+  switch (mov.tipo) {
+    case 'ENTRADA': return mov.compraId ? `Compra nº ${mov.compraId}` : 'Compra';
+    case 'SAIDA': return 'Saída';
+    case 'AJUSTE_POSITIVO': return 'Ajuste +';
+    case 'AJUSTE_NEGATIVO': return mov.compraId ? `Cancelamento nº ${mov.compraId}` : 'Ajuste −';
+    default: return mov.tipo;
+  }
+}
+
+// ─── Compras ────────────────────────────────────────────────
+
+export type FormaPagamento = 'PIX' | 'DINHEIRO' | 'TRANSFERENCIA' | 'OUTROS';
+export type StatusPagamento = 'PAGO' | 'PENDENTE';
+
+export const FORMAS_PAGAMENTO: { valor: FormaPagamento; nome: string }[] = [
+  { valor: 'PIX', nome: 'Pix' },
+  { valor: 'DINHEIRO', nome: 'Dinheiro' },
+  { valor: 'TRANSFERENCIA', nome: 'Transferência' },
+  { valor: 'OUTROS', nome: 'Outros' }
+];
+
+export function nomeFormaPagamento(f: FormaPagamento): string {
+  return FORMAS_PAGAMENTO.find(x => x.valor === f)?.nome ?? f;
+}
+
+export interface CompraItemRequest {
+  materialId: number;
+  quantidade: number;
+  precoUnitario: number;
+}
+
+export interface CompraRequest {
+  vendedorNome?: string;
+  chavePix?: string;
+  formaPagamento: FormaPagamento;
+  statusPagamento: StatusPagamento;
+  observacao?: string;
+  itens: CompraItemRequest[];
+}
+
+export interface CompraItem {
+  materialId: number;
+  materialNome: string;
+  unidadeMedida: 'KG' | 'UN';
+  quantidade: number;
+  precoUnitario: number;
+  valorTotal: number;
+}
+
+export interface Compra {
+  /** Número da compra */
+  id: number;
+  vendedorNome: string | null;
+  chavePix: string | null;
+  formaPagamento: FormaPagamento;
+  statusPagamento: StatusPagamento;
+  valorTotal: number;
+  totalKg: number;
+  totalUn: number;
+  observacao: string | null;
+  usuarioNome: string;
+  createdAt: string;
+  pagoEm: string | null;
+  cancelada: boolean;
+  canceladaEm: string | null;
+  canceladaPorNome: string | null;
+  motivoCancelamento: string | null;
+  itens: CompraItem[];
+}
+
+export interface CompraFiltro {
+  busca?: string;
+  /** yyyy-MM-dd, horário de Brasília, inclusive */
+  inicio?: string;
+  fim?: string;
+  materialId?: number | null;
+  formaPagamento?: FormaPagamento | null;
+  statusPagamento?: StatusPagamento | null;
+  canceladas?: boolean;
+}
+
+export interface ComprasPendentes {
+  quantidade: number;
+  valor: number;
+}
+
+export interface VendedorSugestao {
+  nome: string;
+  chavePix: string | null;
 }
 
 export interface DashboardData {
@@ -160,6 +255,9 @@ export interface ItemRelatorio {
   valorTotal: number | null;
   usuarioNome: string;
   observacao: string | null;
+  compraId?: number | null;
+  vendedorNome?: string | null;
+  situacaoPagamento?: string | null;
 }
 
 export interface RelatorioMovimentacoes {

@@ -1,4 +1,6 @@
-.page-header { padding: var(--space-6) 0 var(--space-4); }
+.page-header { padding: var(--space-6) 0 var(--space-2); }
+.cabecalho { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.dica { margin: 0 0 var(--space-4); font-size: var(--font-size-sm); color: var(--color-text-secondary); }
 .page-title { font-size: var(--font-size-xl); font-weight: 800; }
 
 .sort-row { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-3) 0 var(--space-4); }

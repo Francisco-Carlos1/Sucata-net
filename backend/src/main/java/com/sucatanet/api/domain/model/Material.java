@@ -74,6 +74,21 @@ public class Material {
         this.custoMedio = valorTotal.divide(novoEstoque, 4, RoundingMode.HALF_UP);
     }
 
+    /**
+     * Desfaz uma compra no custo médio (cancelamento), considerando o estoque ATUAL
+     * (antes de retirar a quantidade): novoCusto = (estoque × custoAtual − quantidade × preço) ÷ (estoque − quantidade).
+     * Se o estoque zera, o custo fica como está (a próxima compra adota o próprio preço).
+     */
+    public void estornarCompra(BigDecimal quantidade, BigDecimal precoUnitario) {
+        BigDecimal custoAtual = custoMedio != null ? custoMedio : BigDecimal.ZERO;
+        BigDecimal restante = quantidadeAtual.subtract(quantidade);
+        if (restante.signum() <= 0) {
+            return;
+        }
+        BigDecimal valorRestante = quantidadeAtual.multiply(custoAtual).subtract(quantidade.multiply(precoUnitario));
+        this.custoMedio = valorRestante.max(BigDecimal.ZERO).divide(restante, 4, RoundingMode.HALF_UP);
+    }
+
     /** Valor do estoque a custo médio. */
     public BigDecimal getValorEstoque() {
         BigDecimal custo = custoMedio != null ? custoMedio : BigDecimal.ZERO;

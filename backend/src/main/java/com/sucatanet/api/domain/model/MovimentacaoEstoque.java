@@ -48,6 +48,11 @@ public class MovimentacaoEstoque {
     @Column(length = 500)
     private String observacao;
 
+    /** Compra que originou esta entrada (ou o seu cancelamento). Nulo nas demais movimentações. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "compra_id")
+    private Compra compra;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

@@ -39,14 +39,26 @@ public interface MovimentacaoEstoqueRepository extends JpaRepository<Movimentaca
 
     boolean existsByMaterialId(Long materialId);
 
+    List<MovimentacaoEstoque> findByCompraIdOrderByIdAsc(Long compraId);
+
+    /** Itens (e estornos) das compras informadas, com o material carregado, em ordem de registro. */
+    @Query("SELECT m FROM MovimentacaoEstoque m " +
+           "JOIN FETCH m.material " +
+           "WHERE m.compra.id IN :compraIds " +
+           "ORDER BY m.id ASC")
+    List<MovimentacaoEstoque> findByCompraIds(@Param("compraIds") List<Long> compraIds);
+
     /**
      * Movimentações de um tipo no intervalo [inicio, fim) em UTC, opcionalmente de um material,
-     * em ordem cronológica. Base dos relatórios de compras e saídas.
+     * em ordem cronológica. Base dos relatórios de compras e saídas. Entradas de compras
+     * canceladas ficam de fora.
      */
     @Query("SELECT m FROM MovimentacaoEstoque m " +
            "JOIN FETCH m.material " +
            "JOIN FETCH m.usuario " +
+           "LEFT JOIN FETCH m.compra c " +
            "WHERE m.tipo = :tipo " +
+           "AND (c IS NULL OR c.cancelada = false) " +
            "AND m.createdAt >= :inicio AND m.createdAt < :fim " +
            "AND (:materialId IS NULL OR m.material.id = :materialId) " +
            "ORDER BY m.createdAt ASC, m.id ASC")

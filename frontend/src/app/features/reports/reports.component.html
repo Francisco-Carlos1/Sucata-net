@@ -123,23 +123,31 @@
               <thead>
                 <tr>
                   <th>Data/hora</th>
+                  <th *ngIf="compras">Nº</th>
+                  <th *ngIf="compras">Vendedor</th>
                   <th>Material</th>
                   <th class="text-right">Quantidade</th>
                   <th class="text-right" *ngIf="compras">Preço</th>
                   <th class="text-right" *ngIf="compras">Total</th>
+                  <th *ngIf="compras">Pagamento</th>
                   <th>Registrado por</th>
-                  <th>Observação</th>
+                  <th *ngIf="!compras">Observação</th>
                 </tr>
               </thead>
               <tbody>
                 <tr *ngFor="let i of relatorio.itens">
                   <td class="nowrap">{{ dataHora(i.dataHora) }}</td>
+                  <td *ngIf="compras">
+                    <a *ngIf="i.compraId" [routerLink]="['/compras', i.compraId]">{{ i.compraId }}</a>
+                  </td>
+                  <td *ngIf="compras">{{ i.vendedorNome }}</td>
                   <td>{{ i.materialNome }}</td>
                   <td class="text-right nowrap">{{ i.quantidade | number:'1.0-2' }} {{ unidade(i.unidadeMedida) }}</td>
                   <td class="text-right" *ngIf="compras">{{ i.precoUnitario | currency }}</td>
                   <td class="text-right font-semibold" *ngIf="compras">{{ i.valorTotal | currency }}</td>
+                  <td *ngIf="compras" class="nowrap">{{ i.situacaoPagamento }}</td>
                   <td>{{ i.usuarioNome }}</td>
-                  <td class="text-secondary">{{ i.observacao }}</td>
+                  <td *ngIf="!compras" class="text-secondary">{{ i.observacao }}</td>
                 </tr>
               </tbody>
             </table>

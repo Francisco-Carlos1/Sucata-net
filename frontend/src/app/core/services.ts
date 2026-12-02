@@ -5,7 +5,8 @@ import { Router } from '@angular/router';
 import {
   LoginRequest, LoginResponse, Usuario, Material, MaterialRequest,
   MovimentacaoRequest, Movimentacao, DashboardData, Page, TipoMovimentacao,
-  UserResponse, CreateUserRequest, RelatorioFiltro, RelatorioMovimentacoes, PosicaoEstoque
+  UserResponse, CreateUserRequest, RelatorioFiltro, RelatorioMovimentacoes, PosicaoEstoque,
+  Compra, CompraRequest, CompraFiltro, ComprasPendentes, VendedorSugestao, StatusPagamento
 } from './models';
 
 import { environment } from '../../environments/environment';
@@ -118,6 +119,47 @@ export class MovimentacaoService {
     params = params.set('page', filtros.page ?? 0);
     params = params.set('size', filtros.size ?? 20);
     return this.http.get<Page<Movimentacao>>(`${API}/movimentacoes`, { params });
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class CompraService {
+  constructor(private http: HttpClient) {}
+
+  registrar(req: CompraRequest): Observable<Compra> {
+    return this.http.post<Compra>(`${API}/compras`, req);
+  }
+
+  listar(f: CompraFiltro = {}): Observable<Compra[]> {
+    let p = new HttpParams();
+    if (f.busca?.trim()) p = p.set('busca', f.busca.trim());
+    if (f.inicio) p = p.set('inicio', f.inicio);
+    if (f.fim) p = p.set('fim', f.fim);
+    if (f.materialId) p = p.set('materialId', f.materialId);
+    if (f.formaPagamento) p = p.set('formaPagamento', f.formaPagamento);
+    if (f.statusPagamento) p = p.set('statusPagamento', f.statusPagamento);
+    if (f.canceladas) p = p.set('canceladas', true);
+    return this.http.get<Compra[]>(`${API}/compras`, { params: p });
+  }
+
+  buscar(id: number): Observable<Compra> {
+    return this.http.get<Compra>(`${API}/compras/${id}`);
+  }
+
+  pendentes(): Observable<ComprasPendentes> {
+    return this.http.get<ComprasPendentes>(`${API}/compras/pendentes`);
+  }
+
+  vendedores(): Observable<VendedorSugestao[]> {
+    return this.http.get<VendedorSugestao[]>(`${API}/compras/vendedores`);
+  }
+
+  alterarPagamento(id: number, statusPagamento: StatusPagamento): Observable<Compra> {
+    return this.http.patch<Compra>(`${API}/compras/${id}/pagamento`, { statusPagamento });
+  }
+
+  cancelar(id: number, motivo?: string): Observable<Compra> {
+    return this.http.post<Compra>(`${API}/compras/${id}/cancelar`, { motivo: motivo || null });
   }
 }
 

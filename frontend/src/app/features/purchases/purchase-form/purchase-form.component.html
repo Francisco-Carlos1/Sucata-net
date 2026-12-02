@@ -1,0 +1,114 @@
+<div class="page-content fade-in">
+  <div class="container estreito">
+    <header class="page-head">
+      <a routerLink="/compras" class="btn-link">← Compras</a>
+      <h1 class="section-title">Nova compra</h1>
+    </header>
+
+    <!-- 1. Dados da compra -->
+    <section class="card bloco">
+      <div class="card-body">
+        <h2 class="bloco-titulo">1. Vendedor e pagamento</h2>
+
+        <div class="form-group">
+          <label class="form-label" for="vendedor">Nome do vendedor (opcional)</label>
+          <input id="vendedor" class="form-control" list="lista-vendedores" autocomplete="off"
+                 [(ngModel)]="vendedorNome" (change)="aoMudarVendedor()" maxlength="120" placeholder="Digite o nome">
+          <datalist id="lista-vendedores">
+            <option *ngFor="let v of vendedores" [value]="v.nome"></option>
+          </datalist>
+        </div>
+
+        <div class="form-group">
+          <span class="form-label">Forma de pagamento</span>
+          <div class="opcoes" role="radiogroup" aria-label="Forma de pagamento">
+            <button type="button" *ngFor="let f of formas" class="btn btn-sm" role="radio"
+                    [attr.aria-checked]="formaPagamento === f.valor"
+                    [ngClass]="formaPagamento === f.valor ? 'btn-primary' : 'btn-outline'"
+                    (click)="formaPagamento = f.valor">{{ f.nome }}</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <span class="form-label">Situação do pagamento</span>
+          <div class="opcoes" role="radiogroup" aria-label="Situação do pagamento">
+            <button type="button" class="btn btn-sm" role="radio" [attr.aria-checked]="statusPagamento === 'PENDENTE'"
+                    [ngClass]="statusPagamento === 'PENDENTE' ? 'btn-dark' : 'btn-outline'"
+                    (click)="statusPagamento = 'PENDENTE'">Não pago</button>
+            <button type="button" class="btn btn-sm" role="radio" [attr.aria-checked]="statusPagamento === 'PAGO'"
+                    [ngClass]="statusPagamento === 'PAGO' ? 'btn-primary' : 'btn-outline'"
+                    (click)="statusPagamento = 'PAGO'">Pago</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="pix">Chave Pix (opcional)</label>
+          <input id="pix" class="form-control" [(ngModel)]="chavePix" maxlength="140" autocomplete="off"
+                 autocapitalize="off" spellcheck="false" placeholder="CPF, telefone, e-mail ou chave aleatória">
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Materiais -->
+    <section class="card bloco">
+      <div class="card-body">
+        <h2 class="bloco-titulo">2. Materiais</h2>
+
+        <form (ngSubmit)="adicionar()" class="item-form">
+          <div class="form-group">
+            <label class="form-label" for="material">Material</label>
+            <select #campoMaterial id="material" name="material" class="form-control form-select"
+                    [(ngModel)]="materialId" (change)="aoEscolherMaterial()" [disabled]="carregando">
+              <option [ngValue]="null">{{ carregando ? 'Carregando...' : 'Escolher material' }}</option>
+              <option *ngFor="let m of materiais" [ngValue]="m.id">{{ m.nome }}</option>
+            </select>
+          </div>
+          <div class="par">
+            <div class="form-group">
+              <label class="form-label" for="qtd">Peso ({{ material ? unidade(material.unidadeMedida) : 'kg' }})</label>
+              <input id="qtd" name="qtd" class="form-control" inputmode="decimal" autocomplete="off"
+                     [(ngModel)]="quantidade" placeholder="0,00">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="preco">Preço por {{ material ? unidade(material.unidadeMedida) : 'kg' }} (R$)</label>
+              <input id="preco" name="preco" class="form-control" inputmode="decimal" autocomplete="off"
+                     [(ngModel)]="preco" placeholder="0,00">
+            </div>
+          </div>
+          <p class="form-hint" *ngIf="material">Preço de referência: {{ material.preco | currency }}. Altere se a negociação foi diferente.</p>
+          <p class="valor-item">Valor do material: <strong>{{ valorItem | currency }}</strong></p>
+          <p class="form-error" *ngIf="erroItem" role="alert">{{ erroItem }}</p>
+          <button type="submit" class="btn btn-outline btn-block">+ Adicionar material</button>
+        </form>
+
+        <ul class="itens" *ngIf="itens.length > 0" aria-label="Materiais da compra">
+          <li *ngFor="let i of itens; let n = index" class="item">
+            <div class="item-info">
+              <strong>{{ i.material.nome }}</strong>
+              <span>{{ qtdBr(i.quantidade) }} {{ unidade(i.material.unidadeMedida) }} × {{ i.preco | currency }}</span>
+            </div>
+            <span class="item-total">{{ i.total | currency }}</span>
+            <button type="button" class="btn btn-ghost btn-sm remover" (click)="remover(n)"
+                    [attr.aria-label]="'Remover ' + i.material.nome">Remover</button>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Total e registrar -->
+    <section class="card bloco totais">
+      <div class="card-body">
+        <div class="form-group">
+          <label class="form-label" for="obs">Observação (opcional)</label>
+          <input id="obs" class="form-control" [(ngModel)]="observacao" maxlength="500">
+        </div>
+        <div class="linha-total"><span>Peso total</span><strong>{{ pesoTotal }}</strong></div>
+        <div class="linha-total grande"><span>Total a pagar</span><strong>{{ total | currency }}</strong></div>
+        <button class="btn btn-primary btn-block btn-lg" (click)="registrar()" [disabled]="salvando">
+          {{ salvando ? 'Registrando...' : 'Registrar compra' }}
+        </button>
+        <p class="form-hint centro">Cada material entra no estoque e atualiza o custo médio.</p>
+      </div>
+    </section>
+  </div>
+</div>

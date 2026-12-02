@@ -8,6 +8,7 @@
 .summary-label { font-size: var(--font-size-xs); font-weight: 700; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: .5px; }
 .summary-value { font-size: var(--font-size-2xl); font-weight: 800; line-height: 1.2; }
 .summary-sub { font-size: var(--font-size-xs); color: var(--color-text-muted); }
+.summary-value.a-pagar { color: var(--color-warning-dark); }
 
 .registrar { margin-bottom: var(--space-6); text-decoration: none; }
 .empty-compact { padding: var(--space-6) 0; }

@@ -27,6 +27,8 @@ public class MovimentacaoResponse {
     private BigDecimal precoUnitario;
     private BigDecimal valorTotal;
     private String observacao;
+    /** Compra que originou a movimentação, se houver. */
+    private Long compraId;
     private Instant createdAt;
 
     public static MovimentacaoResponse fromEntity(MovimentacaoEstoque mov) {
@@ -45,6 +47,7 @@ public class MovimentacaoResponse {
                 .valorTotal(mov.getPrecoUnitario() == null ? null
                         : mov.getQuantidade().multiply(mov.getPrecoUnitario()).setScale(2, java.math.RoundingMode.HALF_UP))
                 .observacao(mov.getObservacao())
+                .compraId(mov.getCompra() != null ? mov.getCompra().getId() : null)
                 .createdAt(FusoHorario.utcParaInstant(mov.getCreatedAt()))
                 .build();
     }

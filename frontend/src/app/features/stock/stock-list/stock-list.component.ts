@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { MaterialService, MovimentacaoService, NotificationService } from '../../../core/services';
-import { Material, MovimentacaoRequest, calcularCustoMedio } from '../../../core/models';
+import { Material, MovimentacaoRequest } from '../../../core/models';
 
 @Component({
   selector: 'app-stock-list',
@@ -18,9 +18,7 @@ export class StockListComponent implements OnInit {
   // Sheet
   showSheet = false;
   sheetMaterial: Material | null = null;
-  sheetType: 'ENTRADA' | 'SAIDA' = 'ENTRADA';
   sheetQuantity = '';
-  sheetPrice = '';
   sheetObs = '';
   sheetLoading = false;
 
@@ -60,45 +58,28 @@ export class StockListComponent implements OnInit {
     this.filtered = list;
   }
 
-  openSheet(m: Material, tipo: 'ENTRADA' | 'SAIDA'): void {
+  /** Saída de material. Entradas são registradas na tela Compras. */
+  openSheet(m: Material): void {
     this.sheetMaterial = m;
-    this.sheetType = tipo;
     this.sheetQuantity = '';
-    // Na compra, o preço vem preenchido com o preço de referência e pode ser negociado
-    this.sheetPrice = tipo === 'ENTRADA' ? String(m.preco ?? 0) : '';
     this.sheetObs = '';
     this.showSheet = true;
-  }
-
-  get sheetPriceInvalid(): boolean {
-    return this.sheetType === 'ENTRADA' && (this.sheetPrice === '' || this.sheetPrice === null || +this.sheetPrice < 0);
-  }
-
-  get sheetTotal(): number {
-    return (+this.sheetQuantity || 0) * (+this.sheetPrice || 0);
-  }
-
-  get sheetNovoCusto(): number {
-    if (!this.sheetMaterial) return 0;
-    return calcularCustoMedio(this.sheetMaterial, +this.sheetQuantity || 0, +this.sheetPrice || 0);
   }
 
   closeSheet(): void { this.showSheet = false; }
 
   submitMovement(): void {
-    if (!this.sheetMaterial || !this.sheetQuantity || this.sheetPriceInvalid || this.sheetLoading) return;
+    if (!this.sheetMaterial || !this.sheetQuantity || this.sheetLoading) return;
     this.sheetLoading = true;
     const req: MovimentacaoRequest = {
       materialId: this.sheetMaterial.id,
-      tipo: this.sheetType,
+      tipo: 'SAIDA',
       quantidade: parseFloat(this.sheetQuantity),
-      precoUnitario: this.sheetType === 'ENTRADA' ? parseFloat(this.sheetPrice) : undefined,
       observacao: this.sheetObs || undefined
     };
     this.movService.registrar(req).subscribe({
       next: (mov) => {
-        const label = this.sheetType === 'ENTRADA' ? 'Entrada' : 'Saída';
-        this.notify.success(`✓ ${label} de ${mov.quantidade} ${mov.materialUnidade} de ${mov.materialNome}`);
+        this.notify.success(`✓ Saída de ${mov.quantidade} ${mov.materialUnidade} de ${mov.materialNome}`);
         this.sheetLoading = false;
         this.closeSheet();
         this.load();

@@ -1,5 +1,9 @@
 package com.sucatanet.api.domain.repository;
 
+import com.sucatanet.api.domain.model.Compra;
+import com.sucatanet.api.domain.model.FormaPagamento;
+import com.sucatanet.api.domain.model.StatusPagamento;
+import org.springframework.data.domain.PageRequest;
 import com.sucatanet.api.domain.model.Material;
 import com.sucatanet.api.domain.model.MovimentacaoEstoque;
 import com.sucatanet.api.domain.model.Role;
@@ -38,6 +42,8 @@ class RepositoryQueriesTest {
     private MovimentacaoEstoqueRepository movimentacaoRepository;
     @Autowired
     private MaterialRepository materialRepository;
+    @Autowired
+    private CompraRepository compraRepository;
 
     private Usuario usuario;
     private Material cobre;
@@ -81,6 +87,67 @@ class RepositoryQueriesTest {
         assertThat(amanha).isEmpty();
         // material e usuário vêm carregados (JOIN FETCH) para montar o relatório fora da consulta
         assertThat(compras.get(0).getUsuario().getNome()).isEqualTo("Op");
+    }
+
+    @Test
+    void relatorioDeComprasIgnoraCompraCanceladaETrazOVendedor() {
+        Compra valida = em.persist(Compra.builder().vendedorNome("João").formaPagamento(FormaPagamento.PIX)
+                .statusPagamento(StatusPagamento.PENDENTE).usuario(usuario).build());
+        Compra cancelada = em.persist(Compra.builder().vendedorNome("Maria").formaPagamento(FormaPagamento.DINHEIRO)
+                .statusPagamento(StatusPagamento.PAGO).usuario(usuario).cancelada(true).build());
+        MovimentacaoEstoque daValida = mov(cobre, TipoMovimentacao.ENTRADA, "10", "12.00");
+        daValida.setCompra(valida);
+        MovimentacaoEstoque daCancelada = mov(cobre, TipoMovimentacao.ENTRADA, "20", "12.00");
+        daCancelada.setCompra(cancelada);
+        mov(cobre, TipoMovimentacao.ENTRADA, "5", "12.00"); // entrada antiga, sem compra
+        em.flush();
+        em.clear();
+
+        List<MovimentacaoEstoque> compras = movimentacaoRepository.findParaRelatorio(TipoMovimentacao.ENTRADA,
+                LocalDateTime.now().minusDays(1), LocalDateTime.now().plusDays(1), null);
+
+        assertThat(compras).hasSize(2);
+        assertThat(compras).filteredOn(m -> m.getCompra() != null)
+                .singleElement().satisfies(m -> assertThat(m.getCompra().getVendedorNome()).isEqualTo("João"));
+    }
+
+    @Test
+    void buscaDeComprasFiltraPorSituacaoMaterialTextoENumero() {
+        Material ferro = em.persist(Material.builder().nome("Ferro").unidadeMedida(UnidadeMedida.KG).build());
+        Compra joao = em.persist(Compra.builder().vendedorNome("João Silva").formaPagamento(FormaPagamento.PIX)
+                .statusPagamento(StatusPagamento.PENDENTE).valorTotal(new BigDecimal("120.00")).usuario(usuario).build());
+        Compra maria = em.persist(Compra.builder().vendedorNome("Maria").formaPagamento(FormaPagamento.DINHEIRO)
+                .statusPagamento(StatusPagamento.PAGO).valorTotal(new BigDecimal("30.00")).usuario(usuario).build());
+        em.persist(Compra.builder().vendedorNome("Pedro").formaPagamento(FormaPagamento.PIX)
+                .statusPagamento(StatusPagamento.PENDENTE).valorTotal(new BigDecimal("99.00"))
+                .usuario(usuario).cancelada(true).build());
+        mov(cobre, TipoMovimentacao.ENTRADA, "10", "12.00").setCompra(joao);
+        mov(ferro, TipoMovimentacao.ENTRADA, "30", "1.00").setCompra(maria);
+        em.flush();
+        PageRequest p = PageRequest.of(0, 50);
+
+        assertThat(compraRepository.buscar(false, null, null, null, null, null, null, null, p)).hasSize(2);
+        assertThat(compraRepository.buscar(true, null, null, null, null, null, null, null, p))
+                .extracting(Compra::getVendedorNome).containsExactly("Pedro");
+        assertThat(compraRepository.buscar(false, null, null, null, StatusPagamento.PENDENTE, null, null, null, p))
+                .extracting(Compra::getVendedorNome).containsExactly("João Silva");
+        assertThat(compraRepository.buscar(false, null, null, FormaPagamento.DINHEIRO, null, null, null, null, p))
+                .extracting(Compra::getVendedorNome).containsExactly("Maria");
+        assertThat(compraRepository.buscar(false, null, null, null, null, ferro.getId(), null, null, p))
+                .extracting(Compra::getVendedorNome).containsExactly("Maria");
+        assertThat(compraRepository.buscar(false, null, null, null, null, null, "%silva%", null, p))
+                .extracting(Compra::getVendedorNome).containsExactly("João Silva");
+        assertThat(compraRepository.buscar(false, null, null, null, null, null, "%ferro%", null, p))
+                .extracting(Compra::getVendedorNome).containsExactly("Maria");
+        assertThat(compraRepository.buscar(false, null, null, null, null, null, "%" + maria.getId() + "%", maria.getId(), p))
+                .extracting(Compra::getVendedorNome).contains("Maria");
+        assertThat(compraRepository.buscar(false, LocalDateTime.now().plusDays(1), null, null, null, null, null, null, p)).isEmpty();
+
+        Object[] pendentes = compraRepository.resumoPendentes().get(0);
+        assertThat(((Number) pendentes[0]).longValue()).isEqualTo(1);
+        assertThat(new BigDecimal(pendentes[1].toString())).isEqualByComparingTo("120.00");
+
+        assertThat(movimentacaoRepository.findByCompraIds(List.of(joao.getId(), maria.getId()))).hasSize(2);
     }
 
     @Test
