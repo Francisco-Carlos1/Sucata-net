@@ -18,6 +18,11 @@ public class MovimentacaoRequest {
     @DecimalMin(value = "0.01", message = "Quantidade deve ser maior que zero")
     private BigDecimal quantidade;
 
+    /** Preço unitário negociado na compra. Opcional: sem ele, vale o preço de referência do material. */
+    @DecimalMin(value = "0.0", message = "Preço não pode ser negativo")
+    @Digits(integer = 8, fraction = 2, message = "Preço deve ter no máximo 2 casas decimais")
+    private BigDecimal precoUnitario;
+
     @Size(max = 500, message = "Observação deve ter no máximo 500 caracteres")
     private String observacao;
 }

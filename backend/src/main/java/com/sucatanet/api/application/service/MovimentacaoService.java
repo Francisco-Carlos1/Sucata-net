@@ -2,6 +2,7 @@ package com.sucatanet.api.application.service;
 
 import com.sucatanet.api.application.dto.MovimentacaoRequest;
 import com.sucatanet.api.application.dto.MovimentacaoResponse;
+import com.sucatanet.api.domain.exception.BusinessException;
 import com.sucatanet.api.domain.exception.EstoqueInsuficienteException;
 import com.sucatanet.api.domain.exception.ResourceNotFoundException;
 import com.sucatanet.api.domain.model.Material;
@@ -44,7 +45,19 @@ public class MovimentacaoService {
             throw new ResourceNotFoundException("Material está desativado");
         }
 
-        // 4. Calculate new balance
+        // 4. Purchase price: only purchases (ENTRADA) carry a price and change the average cost.
+        //    Without an informed price, the material's reference price is used.
+        BigDecimal precoUnitario = null;
+        if (request.getTipo() == TipoMovimentacao.ENTRADA) {
+            precoUnitario = request.getPrecoUnitario() != null
+                    ? request.getPrecoUnitario()
+                    : material.getPreco();
+            material.aplicarCompra(request.getQuantidade(), precoUnitario);
+        } else if (request.getPrecoUnitario() != null) {
+            throw new BusinessException("O preço só pode ser informado em entradas (compras).");
+        }
+
+        // 5. Calculate new balance
         BigDecimal quantidadeAnterior = material.getQuantidadeAtual();
         BigDecimal quantidadePosterior;
 
@@ -70,6 +83,7 @@ public class MovimentacaoService {
                 .quantidade(request.getQuantidade())
                 .quantidadeAnterior(quantidadeAnterior)
                 .quantidadePosterior(quantidadePosterior)
+                .precoUnitario(precoUnitario)
                 .observacao(request.getObservacao())
                 .build();
 

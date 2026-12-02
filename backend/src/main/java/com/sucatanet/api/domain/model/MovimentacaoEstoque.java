@@ -41,6 +41,10 @@ public class MovimentacaoEstoque {
     @Column(name = "quantidade_posterior", nullable = false, precision = 12, scale = 2)
     private BigDecimal quantidadePosterior;
 
+    /** Preço unitário negociado; preenchido apenas em compras (ENTRADA). */
+    @Column(name = "preco_unitario", precision = 10, scale = 2)
+    private BigDecimal precoUnitario;
+
     @Column(length = 500)
     private String observacao;
 

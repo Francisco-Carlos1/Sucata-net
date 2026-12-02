@@ -19,6 +19,7 @@ public class ReportResponse {
     private BigDecimal totalQuantidade;
     private Integer totalMateriais;
     private Integer totalMovimentacoes;
-    private BigDecimal valorEstimado;
+    /** Total efetivamente pago nas compras do período (preço negociado de cada compra). */
+    private BigDecimal valorTotal;
     private List<MaterialReportItem> itens;
 }

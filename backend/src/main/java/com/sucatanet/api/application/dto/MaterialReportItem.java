@@ -1,10 +1,11 @@
 package com.sucatanet.api.application.dto;
 
-import java.math.BigDecimal;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
+import java.math.BigDecimal;
 
 @Data
 @Builder
@@ -16,6 +17,10 @@ public class MaterialReportItem {
     private String unidadeMedida;
     private BigDecimal quantidade;
     private Integer totalEntradas;
-    private BigDecimal precoUnitarioAtual;
-    private BigDecimal valorEstimado;
+    /** Preço médio efetivamente pago no período: valorTotal ÷ quantidade. */
+    private BigDecimal precoMedioCompra;
+    /** Soma de quantidade × preço negociado de cada compra do período. */
+    private BigDecimal valorTotal;
+    /** Custo médio atual do estoque do material. */
+    private BigDecimal custoMedioAtual;
 }

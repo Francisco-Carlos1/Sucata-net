@@ -39,11 +39,17 @@ public interface MovimentacaoEstoqueRepository extends JpaRepository<Movimentaca
 
     boolean existsByMaterialId(Long materialId);
 
+    /**
+     * Compras (ENTRADA) por material desde a data informada. Colunas:
+     * [0] id, [1] nome, [2] unidade, [3] quantidade, [4] nº de compras,
+     * [5] valor pago (Σ quantidade × preço negociado), [6] custo médio atual.
+     */
     @Query("SELECT m.material.id, m.material.nome, m.material.unidadeMedida, " +
-           "SUM(m.quantidade), COUNT(m), m.material.preco " +
+           "SUM(m.quantidade), COUNT(m), " +
+           "SUM(m.quantidade * COALESCE(m.precoUnitario, 0)), m.material.custoMedio " +
            "FROM MovimentacaoEstoque m " +
            "WHERE m.tipo = 'ENTRADA' AND m.createdAt >= :dataInicio " +
-           "GROUP BY m.material.id, m.material.nome, m.material.unidadeMedida, m.material.preco " +
+           "GROUP BY m.material.id, m.material.nome, m.material.unidadeMedida, m.material.custoMedio " +
            "ORDER BY SUM(m.quantidade) DESC")
     List<Object[]> findComprasAgregadasPorMaterial(@Param("dataInicio") LocalDateTime dataInicio);
 }

@@ -22,7 +22,12 @@ export interface Material {
   unidadeMedida: 'KG' | 'UN';
   quantidadeAtual: number;
   estoqueMinimo: number;
+  /** Preço de referência, sugerido ao registrar uma compra */
   preco: number;
+  /** Custo médio ponderado do estoque */
+  custoMedio: number;
+  /** Quantidade atual × custo médio */
+  valorEstoque: number;
   emAlerta: boolean;
   ativo: boolean;
   createdAt: string;
@@ -38,10 +43,23 @@ export interface MaterialRequest {
 
 export type TipoMovimentacao = 'ENTRADA' | 'SAIDA' | 'AJUSTE_POSITIVO' | 'AJUSTE_NEGATIVO';
 
+/**
+ * Custo médio ponderado após uma compra (mesma regra do backend):
+ * (estoque × custoAtual + quantidade × preço) ÷ (estoque + quantidade).
+ */
+export function calcularCustoMedio(material: Material, quantidade: number, preco: number): number {
+  const estoque = Math.max(0, material.quantidadeAtual);
+  const total = estoque + quantidade;
+  if (total <= 0) return material.custoMedio;
+  return (estoque * (material.custoMedio || 0) + quantidade * preco) / total;
+}
+
 export interface MovimentacaoRequest {
   materialId: number;
   tipo: TipoMovimentacao;
   quantidade: number;
+  /** Preço negociado na compra; só para ENTRADA */
+  precoUnitario?: number;
   observacao?: string;
 }
 
@@ -56,6 +74,8 @@ export interface Movimentacao {
   quantidade: number;
   quantidadeAnterior: number;
   quantidadePosterior: number;
+  precoUnitario?: number | null;
+  valorTotal?: number | null;
   observacao?: string;
   createdAt: string;
 }
@@ -109,8 +129,9 @@ export interface MaterialReportItem {
   unidadeMedida: string;
   quantidade: number;
   totalEntradas: number;
-  precoUnitarioAtual: number;
-  valorEstimado: number;
+  precoMedioCompra: number;
+  valorTotal: number;
+  custoMedioAtual: number;
 }
 
 export interface ReportResponse {
@@ -120,6 +141,6 @@ export interface ReportResponse {
   totalQuantidade: number;
   totalMateriais: number;
   totalMovimentacoes: number;
-  valorEstimado: number;
+  valorTotal: number;
   itens: MaterialReportItem[];
 }

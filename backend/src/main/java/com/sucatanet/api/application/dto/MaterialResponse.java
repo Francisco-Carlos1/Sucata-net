@@ -19,6 +19,8 @@ public class MaterialResponse {
     private BigDecimal quantidadeAtual;
     private BigDecimal estoqueMinimo;
     private BigDecimal preco;
+    private BigDecimal custoMedio;
+    private BigDecimal valorEstoque;
     private boolean emAlerta;
     private boolean ativo;
     private LocalDateTime createdAt;
@@ -32,6 +34,9 @@ public class MaterialResponse {
                 .quantidadeAtual(material.getQuantidadeAtual())
                 .estoqueMinimo(material.getEstoqueMinimo())
                 .preco(material.getPreco())
+                .custoMedio(material.getCustoMedio() == null ? null
+                        : material.getCustoMedio().setScale(2, java.math.RoundingMode.HALF_UP))
+                .valorEstoque(material.getValorEstoque())
                 .emAlerta(material.isEmAlerta())
                 .ativo(material.getAtivo())
                 .createdAt(material.getCreatedAt())

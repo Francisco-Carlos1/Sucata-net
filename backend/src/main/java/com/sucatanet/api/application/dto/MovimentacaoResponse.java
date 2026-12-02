@@ -23,6 +23,8 @@ public class MovimentacaoResponse {
     private BigDecimal quantidade;
     private BigDecimal quantidadeAnterior;
     private BigDecimal quantidadePosterior;
+    private BigDecimal precoUnitario;
+    private BigDecimal valorTotal;
     private String observacao;
     private LocalDateTime createdAt;
 
@@ -38,6 +40,9 @@ public class MovimentacaoResponse {
                 .quantidade(mov.getQuantidade())
                 .quantidadeAnterior(mov.getQuantidadeAnterior())
                 .quantidadePosterior(mov.getQuantidadePosterior())
+                .precoUnitario(mov.getPrecoUnitario())
+                .valorTotal(mov.getPrecoUnitario() == null ? null
+                        : mov.getQuantidade().multiply(mov.getPrecoUnitario()).setScale(2, java.math.RoundingMode.HALF_UP))
                 .observacao(mov.getObservacao())
                 .createdAt(mov.getCreatedAt())
                 .build();

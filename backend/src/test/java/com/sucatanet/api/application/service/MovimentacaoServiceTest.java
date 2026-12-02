@@ -2,6 +2,7 @@ package com.sucatanet.api.application.service;
 
 import com.sucatanet.api.application.dto.MovimentacaoRequest;
 import com.sucatanet.api.application.dto.MovimentacaoResponse;
+import com.sucatanet.api.domain.exception.BusinessException;
 import com.sucatanet.api.domain.exception.EstoqueInsuficienteException;
 import com.sucatanet.api.domain.exception.ResourceNotFoundException;
 import com.sucatanet.api.domain.model.Material;
@@ -127,6 +128,83 @@ class MovimentacaoServiceTest {
         assertThat(cobre.getQuantidadeAtual()).isEqualByComparingTo("100.00");
         verify(movimentacaoRepository, never()).save(any());
         verify(materialRepository, never()).save(any());
+    }
+
+    // ─── Preço de compra e custo médio ─────────────────────────────
+
+    @Test
+    void compraComPrecoNegociadoRecalculaCustoMedioPonderado() {
+        // 100 kg em estoque a R$ 10,00 + compra de 50 kg a R$ 13,00 = R$ 11,00/kg
+        cobre.setCustoMedio(new BigDecimal("10.00"));
+        cobre.setPreco(new BigDecimal("10.00"));
+        stubFluxoFeliz();
+
+        MovimentacaoRequest r = request(TipoMovimentacao.ENTRADA, "50");
+        r.setPrecoUnitario(new BigDecimal("13.00"));
+        MovimentacaoResponse resp = service.registrar(r);
+
+        assertThat(cobre.getCustoMedio()).isEqualByComparingTo("11.00");
+        assertThat(resp.getPrecoUnitario()).isEqualByComparingTo("13.00");
+        assertThat(resp.getValorTotal()).isEqualByComparingTo("650.00");
+    }
+
+    @Test
+    void compraSemPrecoUsaOPrecoDeReferenciaDoMaterial() {
+        cobre.setCustoMedio(new BigDecimal("10.00"));
+        cobre.setPreco(new BigDecimal("16.00"));
+        stubFluxoFeliz();
+
+        MovimentacaoResponse resp = service.registrar(request(TipoMovimentacao.ENTRADA, "100"));
+
+        assertThat(resp.getPrecoUnitario()).isEqualByComparingTo("16.00");
+        assertThat(cobre.getCustoMedio()).isEqualByComparingTo("13.00");
+    }
+
+    @Test
+    void saidaNaoAlteraOCustoMedioNemGravaPreco() {
+        cobre.setCustoMedio(new BigDecimal("11.50"));
+        stubFluxoFeliz();
+
+        MovimentacaoResponse resp = service.registrar(request(TipoMovimentacao.SAIDA, "30"));
+
+        assertThat(cobre.getCustoMedio()).isEqualByComparingTo("11.50");
+        assertThat(resp.getPrecoUnitario()).isNull();
+        assertThat(resp.getValorTotal()).isNull();
+    }
+
+    @Test
+    void ajustePositivoNaoAlteraOCustoMedio() {
+        cobre.setCustoMedio(new BigDecimal("11.50"));
+        stubFluxoFeliz();
+
+        service.registrar(request(TipoMovimentacao.AJUSTE_POSITIVO, "30"));
+
+        assertThat(cobre.getCustoMedio()).isEqualByComparingTo("11.50");
+    }
+
+    @Test
+    void precoInformadoEmSaidaEhRecusado() {
+        when(authService.getAuthenticatedUsuario()).thenReturn(operador);
+        when(materialRepository.findByIdComLock(1L)).thenReturn(Optional.of(cobre));
+
+        MovimentacaoRequest r = request(TipoMovimentacao.SAIDA, "10");
+        r.setPrecoUnitario(new BigDecimal("5"));
+
+        assertThatThrownBy(() -> service.registrar(r)).isInstanceOf(BusinessException.class);
+        verify(movimentacaoRepository, never()).save(any());
+    }
+
+    @Test
+    void compraComEstoqueZeradoAdotaOPrecoDaCompra() {
+        cobre.setQuantidadeAtual(BigDecimal.ZERO);
+        cobre.setCustoMedio(new BigDecimal("10.00"));
+        stubFluxoFeliz();
+
+        MovimentacaoRequest r = request(TipoMovimentacao.ENTRADA, "20");
+        r.setPrecoUnitario(new BigDecimal("14.00"));
+        service.registrar(r);
+
+        assertThat(cobre.getCustoMedio()).isEqualByComparingTo("14.00");
     }
 
     @Test
