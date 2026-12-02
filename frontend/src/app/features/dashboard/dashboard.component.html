@@ -58,7 +58,7 @@
                       {{ formatQty(m.quantidadeAtual) }} <span style="font-size: 0.9rem; font-weight: 500; color: var(--color-text-secondary);">{{ m.unidadeMedida === 'KG' ? 'kg' : 'un' }}</span>
                     </span>
                     <span style="font-size: 0.85rem; color: var(--color-text-muted); margin-left: 8px;">
-                       ( {{ m.preco | currency:'BRL' }} / {{ m.unidadeMedida === 'KG' ? 'kg' : 'un' }} )
+                       ( custo médio {{ m.custoMedio | currency:'BRL' }} / {{ m.unidadeMedida === 'KG' ? 'kg' : 'un' }} )
                     </span>
                   </div>
                 </div>
@@ -124,6 +124,13 @@
              [(ngModel)]="sheetQuantity" placeholder="0" step="0.01" min="0.01" autofocus>
     </div>
 
+    <div class="form-group" *ngIf="sheetType === 'ENTRADA'">
+      <label class="form-label">Preço pago (R$ / {{ sheetMaterial?.unidadeMedida === 'KG' ? 'kg' : 'un' }})</label>
+      <input type="number" class="form-control" inputmode="decimal"
+             [(ngModel)]="sheetPrice" placeholder="0.00" step="0.01" min="0">
+      <span class="form-hint">Sugerido: {{ sheetMaterial?.preco | currency:'BRL' }}. Altere se a negociação foi diferente.</span>
+    </div>
+
     <div class="form-group">
       <label class="form-label">Observação (opcional)</label>
       <input type="text" class="form-control" [(ngModel)]="sheetObs" placeholder="Ex: Lote do fornecedor X">
@@ -135,11 +142,15 @@
         ? formatQty(sheetMaterial.quantidadeAtual + (+sheetQuantity))
         : formatQty(sheetMaterial.quantidadeAtual - (+sheetQuantity)) }}</span>
     </div>
+    <div class="sheet-preview" *ngIf="sheetType === 'ENTRADA' && sheetQuantity && sheetMaterial && !sheetPriceInvalid">
+      <span>Total da compra: {{ sheetTotal | currency:'BRL' }}</span>
+      <span>Custo médio: {{ sheetMaterial.custoMedio | currency:'BRL' }} → {{ sheetNovoCusto | currency:'BRL' }}</span>
+    </div>
 
     <button class="btn btn-block btn-lg"
             [class.btn-primary]="sheetType === 'ENTRADA'"
             [class.btn-danger]="sheetType === 'SAIDA'"
-            [disabled]="!sheetQuantity || +sheetQuantity <= 0 || sheetLoading"
+            [disabled]="!sheetQuantity || +sheetQuantity <= 0 || sheetPriceInvalid || sheetLoading"
             (click)="submitMovement()">
       {{ sheetLoading ? 'Registrando...' : (sheetType === 'ENTRADA' ? 'Confirmar Entrada' : 'Confirmar Saída') }}
     </button>

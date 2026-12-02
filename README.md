@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 <p align="center">
   <h1 align="center">♻️ SUCATA.net</h1>
   <p align="center">
@@ -160,8 +159,8 @@ src/app/
 - Refresh transparente via interceptor Angular
 - Dois perfis: **ADMIN** e **OPERADOR**
 - Usuários pré-criados no startup (DataSeeder):
-  - `admin` / `admin123` (ADMIN)
-  - `operador` / `oper123` (OPERADOR)
+  - `admin` / `Admin@2024Sucata` (ADMIN)
+  - `operador` / `Operador@2024Net` (OPERADOR)
 
 ### 📊 Dashboard
 
@@ -417,8 +416,8 @@ Aguarde até ver:
 
 | Usuário | Senha | Perfil |
 |---------|-------|--------|
-| `admin` | `admin123` | Administrador (acesso total) |
-| `operador` | `oper123` | Operador (consulta + movimentações) |
+| `admin` | `Admin@2024Sucata` | Administrador (acesso total) |
+| `operador` | `Operador@2024Net` | Operador (consulta + movimentações) |
 
 ### Comandos úteis (Makefile)
 
@@ -636,6 +635,3 @@ Projeto proprietário. Todos os direitos reservados.
 <p align="center">
   <sub>Feito com ♻️ para o mercado de reciclagem</sub>
 </p>
-=======
-# Sucata-net
->>>>>>> 75a76ec5791e71f7b763682d1f3fd6854fd0a3ed

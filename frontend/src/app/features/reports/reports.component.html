@@ -47,9 +47,9 @@
 
         <div class="card summary-card">
           <div class="card-body">
-            <div class="summary-label">Valor Total Estimado</div>
-            <div class="summary-value text-primary">R$ {{ report.valorEstimado | number:'1.2-2' }}</div>
-            <div class="summary-sub">calculado com base no preço atual</div>
+            <div class="summary-label">Valor Total Pago</div>
+            <div class="summary-value text-primary">R$ {{ report.valorTotal | number:'1.2-2' }}</div>
+            <div class="summary-sub">soma do preço negociado em cada compra</div>
           </div>
         </div>
       </div>
@@ -73,8 +73,9 @@
                 <th>Material</th>
                 <th class="text-right">Entradas</th>
                 <th class="text-right">Qtd. Comprada</th>
-                <th class="text-right">Preço Unit. Atual</th>
-                <th class="text-right">Valor Estimado</th>
+                <th class="text-right">Preço Médio Pago</th>
+                <th class="text-right">Custo Médio Atual</th>
+                <th class="text-right">Valor Pago</th>
               </tr>
             </thead>
             <tbody>
@@ -84,8 +85,9 @@
                 <td class="text-right font-semibold">
                   {{ item.quantidade | number:'1.2-2' }} <span class="unit-label">{{ getUnidadeLabel(item.unidadeMedida) }}</span>
                 </td>
-                <td class="text-right text-secondary">R$ {{ item.precoUnitarioAtual | number:'1.2-2' }}</td>
-                <td class="text-right text-primary font-semibold">R$ {{ item.valorEstimado | number:'1.2-2' }}</td>
+                <td class="text-right text-secondary">R$ {{ item.precoMedioCompra | number:'1.2-2' }}</td>
+                <td class="text-right text-secondary">R$ {{ item.custoMedioAtual | number:'1.2-2' }}</td>
+                <td class="text-right text-primary font-semibold">R$ {{ item.valorTotal | number:'1.2-2' }}</td>
               </tr>
             </tbody>
           </table>

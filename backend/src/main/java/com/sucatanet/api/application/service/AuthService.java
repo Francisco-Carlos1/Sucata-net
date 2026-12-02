@@ -1,12 +1,14 @@
 package com.sucatanet.api.application.service;
 
 import com.sucatanet.api.application.dto.*;
+import com.sucatanet.api.domain.exception.BusinessException;
 import com.sucatanet.api.domain.model.PasswordResetToken;
 import com.sucatanet.api.domain.model.Usuario;
 import com.sucatanet.api.domain.repository.PasswordResetTokenRepository;
 import com.sucatanet.api.domain.repository.UsuarioRepository;
 import com.sucatanet.api.infrastructure.security.CustomUserDetails;
 import com.sucatanet.api.infrastructure.security.JwtTokenProvider;
+import com.sucatanet.api.infrastructure.security.LoginAttemptService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -39,11 +41,13 @@ public class AuthService {
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final EmailService emailService;
     private final PasswordEncoder passwordEncoder;
+    private final LoginAttemptService loginAttemptService;
 
     @Value("${app.frontend.url:http://localhost:4200}")
     private String frontendUrl;
 
     public LoginResponse login(LoginRequest request) {
+        loginAttemptService.verificarBloqueio(request.getLogin());
         try {
             Authentication authentication = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(
@@ -57,6 +61,8 @@ public class AuthService {
             Usuario usuario = usuarioRepository.findByLoginAndAtivoTrue(userDetails.getUsername())
                     .orElseThrow(() -> new BadCredentialsException("Usuário não encontrado"));
 
+            loginAttemptService.registrarSucesso(request.getLogin());
+
             return LoginResponse.builder()
                     .accessToken(accessToken)
                     .refreshToken(refreshToken)
@@ -64,6 +70,7 @@ public class AuthService {
                     .build();
 
         } catch (BadCredentialsException e) {
+            loginAttemptService.registrarFalha(request.getLogin());
             throw new BadCredentialsException("Login ou senha inválidos");
         }
     }
@@ -79,6 +86,12 @@ public class AuthService {
         
         Usuario usuario = usuarioRepository.findByLoginAndAtivoTrue(username)
                 .orElseThrow(() -> new BadCredentialsException("Usuário não encontrado"));
+
+        // Sessões invalidadas (ex.: após redefinir a senha) não podem gerar novos access tokens
+        Long tokenVersion = usuario.getTokenVersion() != null ? usuario.getTokenVersion() : 0L;
+        if (!tokenVersion.equals(jwtTokenProvider.getTokenVersionFromToken(refreshToken))) {
+            throw new BadCredentialsException("Sessão expirada. Faça login novamente.");
+        }
 
         String newAccessToken = jwtTokenProvider.generateAccessToken(username, usuario.getTokenVersion());
 
@@ -119,6 +132,11 @@ public class AuthService {
         if (lastAttempt != null && ChronoUnit.MINUTES.between(lastAttempt, LocalDateTime.now()) < 1) {
             return; // Silenciosamente falha para não revelar a política/existência ou joga erro amigável se quiser.
         }
+        if (resetAttempts.size() > 1_000) {
+            // Evita crescimento indefinido do mapa: descarta registros com mais de 1 minuto
+            LocalDateTime limite = LocalDateTime.now().minusMinutes(1);
+            resetAttempts.values().removeIf(t -> t.isBefore(limite));
+        }
         resetAttempts.put(email, LocalDateTime.now());
 
         Optional<Usuario> usuarioOpt = usuarioRepository.findByLoginAndAtivoTrue(email);
@@ -155,10 +173,10 @@ public class AuthService {
         String tokenHash = hashToken(request.getToken());
 
         PasswordResetToken resetToken = passwordResetTokenRepository.findByTokenHash(tokenHash)
-                .orElseThrow(() -> new IllegalArgumentException("Token inválido ou expirado"));
+                .orElseThrow(() -> new BusinessException("Link de redefinição inválido ou expirado. Solicite um novo."));
 
         if (resetToken.getUsed() || resetToken.getExpiryDate().isBefore(LocalDateTime.now())) {
-            throw new IllegalArgumentException("Token inválido ou expirado");
+            throw new BusinessException("Link de redefinição inválido ou expirado. Solicite um novo.");
         }
 
         Usuario usuario = resetToken.getUsuario();
@@ -174,7 +192,7 @@ public class AuthService {
     private String hashToken(String token) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] hash = digest.digest(token.getBytes());
+            byte[] hash = digest.digest(token.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             return Base64.getEncoder().encodeToString(hash);
         } catch (NoSuchAlgorithmException e) {
             throw new RuntimeException("Erro ao processar token de segurança", e);

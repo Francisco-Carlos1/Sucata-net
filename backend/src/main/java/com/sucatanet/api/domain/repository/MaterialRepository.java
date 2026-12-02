@@ -34,7 +34,8 @@ public interface MaterialRepository extends JpaRepository<Material, Long> {
     @Query("SELECT COUNT(m) FROM Material m WHERE m.ativo = true AND m.estoqueMinimo > 0 AND m.quantidadeAtual <= m.estoqueMinimo")
     long countEmAlerta();
 
-    @Query("SELECT COALESCE(SUM(m.quantidadeAtual * m.preco), 0) FROM Material m WHERE m.ativo = true")
+    /** Valor do estoque a custo médio (quanto foi pago pelo que está no pátio). */
+    @Query("SELECT COALESCE(SUM(m.quantidadeAtual * m.custoMedio), 0) FROM Material m WHERE m.ativo = true")
     BigDecimal sumValorTotalEstoque();
 
     @Query("SELECT COALESCE(AVG(m.preco), 0) FROM Material m WHERE m.ativo = true")

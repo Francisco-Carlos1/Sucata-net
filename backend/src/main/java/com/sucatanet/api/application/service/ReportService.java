@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -52,9 +53,12 @@ public class ReportService {
 
             BigDecimal quantidade = toBigDecimal(row[3]);
             int totalEntradas = ((Number) row[4]).intValue();
-            BigDecimal precoUnitarioAtual = toBigDecimal(row[5]);
+            BigDecimal valorTotal = toBigDecimal(row[5]).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal custoMedioAtual = toBigDecimal(row[6]).setScale(2, RoundingMode.HALF_UP);
 
-            BigDecimal valorEstimado = quantidade.multiply(precoUnitarioAtual);
+            BigDecimal precoMedioCompra = quantidade.signum() > 0
+                    ? valorTotal.divide(quantidade, 2, RoundingMode.HALF_UP)
+                    : BigDecimal.ZERO;
 
             itens.add(MaterialReportItem.builder()
                     .materialId(materialId)
@@ -62,12 +66,13 @@ public class ReportService {
                     .unidadeMedida(unidadeMedidaStr)
                     .quantidade(quantidade)
                     .totalEntradas(totalEntradas)
-                    .precoUnitarioAtual(precoUnitarioAtual)
-                    .valorEstimado(valorEstimado)
+                    .precoMedioCompra(precoMedioCompra)
+                    .valorTotal(valorTotal)
+                    .custoMedioAtual(custoMedioAtual)
                     .build());
 
             totalQuantidadeGeral = totalQuantidadeGeral.add(quantidade);
-            valorEstimadoGeral = valorEstimadoGeral.add(valorEstimado);
+            valorEstimadoGeral = valorEstimadoGeral.add(valorTotal);
             totalMovimentacoesGeral += totalEntradas;
         }
 
@@ -78,7 +83,7 @@ public class ReportService {
                 .totalQuantidade(totalQuantidadeGeral)
                 .totalMateriais(itens.size())
                 .totalMovimentacoes(totalMovimentacoesGeral)
-                .valorEstimado(valorEstimadoGeral)
+                .valorTotal(valorEstimadoGeral)
                 .itens(itens)
                 .build();
     }

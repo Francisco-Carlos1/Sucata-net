@@ -62,6 +62,10 @@
               <span>{{ formatDate(mov.createdAt) }}</span>
               <span>{{ mov.usuarioNome }}</span>
             </div>
+            <div class="mov-meta" *ngIf="mov.precoUnitario !== null && mov.precoUnitario !== undefined">
+              <span>{{ mov.precoUnitario | currency:'BRL' }} / {{ mov.materialUnidade }}</span>
+              <span>Total {{ mov.valorTotal | currency:'BRL' }}</span>
+            </div>
             <div class="mov-obs" *ngIf="mov.observacao">"{{ mov.observacao }}"</div>
           </div>
         </div>

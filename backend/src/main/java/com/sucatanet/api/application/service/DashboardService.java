@@ -38,7 +38,8 @@ public class DashboardService {
                 .collect(Collectors.toList());
 
         BigDecimal precoMedio = materialRepository.avgPrecoMateriais();
-        BigDecimal valorTotal = materialRepository.sumValorTotalEstoque();
+        BigDecimal valorTotal = materialRepository.sumValorTotalEstoque()
+                .setScale(2, java.math.RoundingMode.HALF_UP);
 
         return DashboardResponse.builder()
                 .totalMateriais(totalMateriais)

@@ -4,6 +4,7 @@ import com.sucatanet.api.application.dto.CreateUserRequest;
 import com.sucatanet.api.application.dto.MessageResponse;
 import com.sucatanet.api.application.dto.UsuarioResponse;
 import com.sucatanet.api.application.service.UserService;
+import com.sucatanet.api.infrastructure.security.CustomUserDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -11,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -43,9 +45,10 @@ public class UserController {
 
     @PatchMapping("/{id}/toggle-ativo")
     @Operation(summary = "Ativar/desativar usuário", description = "Alterna o status ativo/inativo do usuário")
-    public ResponseEntity<?> toggleAtivo(@PathVariable Long id) {
+    public ResponseEntity<?> toggleAtivo(@PathVariable Long id,
+                                         @AuthenticationPrincipal CustomUserDetails usuarioLogado) {
         try {
-            return ResponseEntity.ok(userService.toggleAtivoUsuario(id));
+            return ResponseEntity.ok(userService.toggleAtivoUsuario(id, usuarioLogado.getId()));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(new MessageResponse(e.getMessage()));
         }
