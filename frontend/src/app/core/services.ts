@@ -6,7 +6,8 @@ import {
   LoginRequest, LoginResponse, Usuario, Material, MaterialRequest,
   MovimentacaoRequest, Movimentacao, DashboardData, Page, TipoMovimentacao,
   UserResponse, CreateUserRequest, RelatorioFiltro, RelatorioMovimentacoes, PosicaoEstoque,
-  Compra, CompraRequest, CompraFiltro, ComprasPendentes, VendedorSugestao, StatusPagamento
+  Compra, CompraRequest, CompraFiltro, ComprasPendentes, VendedorSugestao, StatusPagamento,
+  Coleta, ColetaRequest, StatusColeta
 } from './models';
 
 import { environment } from '../../environments/environment';
@@ -253,5 +254,37 @@ export class ReportService {
         setTimeout(() => URL.revokeObjectURL(link.href), 1000);
       })
     );
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class ColetaService {
+  constructor(private http: HttpClient) {}
+
+  cadastrar(req: ColetaRequest): Observable<Coleta> {
+    return this.http.post<Coleta>(`${API}/coletas`, req);
+  }
+
+  atualizar(id: number, req: ColetaRequest): Observable<Coleta> {
+    return this.http.put<Coleta>(`${API}/coletas/${id}`, req);
+  }
+
+  listar(busca?: string, status?: StatusColeta | null): Observable<Coleta[]> {
+    let p = new HttpParams();
+    if (busca?.trim()) p = p.set('busca', busca.trim());
+    if (status) p = p.set('status', status);
+    return this.http.get<Coleta[]>(`${API}/coletas`, { params: p });
+  }
+
+  buscar(id: number): Observable<Coleta> {
+    return this.http.get<Coleta>(`${API}/coletas/${id}`);
+  }
+
+  alterarStatus(id: number, status: StatusColeta): Observable<Coleta> {
+    return this.http.patch<Coleta>(`${API}/coletas/${id}/status`, { status });
+  }
+
+  excluir(id: number): Observable<void> {
+    return this.http.delete<void>(`${API}/coletas/${id}`);
   }
 }

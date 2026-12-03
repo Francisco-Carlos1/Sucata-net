@@ -1,6 +1,8 @@
 package com.sucatanet.api.domain.repository;
 
+import com.sucatanet.api.domain.model.Coleta;
 import com.sucatanet.api.domain.model.Compra;
+import com.sucatanet.api.domain.model.StatusColeta;
 import com.sucatanet.api.domain.model.FormaPagamento;
 import com.sucatanet.api.domain.model.StatusPagamento;
 import org.springframework.data.domain.PageRequest;
@@ -44,6 +46,8 @@ class RepositoryQueriesTest {
     private MaterialRepository materialRepository;
     @Autowired
     private CompraRepository compraRepository;
+    @Autowired
+    private ColetaRepository coletaRepository;
 
     private Usuario usuario;
     private Material cobre;
@@ -148,6 +152,34 @@ class RepositoryQueriesTest {
         assertThat(new BigDecimal(pendentes[1].toString())).isEqualByComparingTo("120.00");
 
         assertThat(movimentacaoRepository.findByCompraIds(List.of(joao.getId(), maria.getId()))).hasSize(2);
+    }
+
+    @Test
+    void buscaDeColetasPoeAsAFazerPrimeiroEFiltraPorTexto() {
+        Coleta feita = em.persist(Coleta.builder().nome("Ana").rua("Rua A").numero("1").bairro("Centro")
+                .telefone("11999990000").status(StatusColeta.REALIZADA).realizadaEm(LocalDateTime.now())
+                .usuario(usuario).build());
+        Coleta antiga = em.persist(Coleta.builder().nome("Bruno").rua("Rua das Flores").numero("10").bairro("Vila Nova")
+                .telefone("11988887777").usuario(usuario).build());
+        Coleta nova = em.persist(Coleta.builder().nome("Carla").rua("Av. Brasil").numero("200").bairro("Centro")
+                .telefone("11977776666").usuario(usuario).build());
+        em.flush();
+        PageRequest p = PageRequest.of(0, 50);
+
+        assertThat(coletaRepository.buscar(null, null, p)).extracting(Coleta::getNome)
+                .containsExactly("Bruno", "Carla", "Ana");
+        assertThat(coletaRepository.buscar(StatusColeta.PENDENTE, null, p)).extracting(Coleta::getNome)
+                .containsExactly("Bruno", "Carla");
+        assertThat(coletaRepository.buscar(StatusColeta.REALIZADA, null, p)).extracting(Coleta::getId)
+                .containsExactly(feita.getId());
+        assertThat(coletaRepository.buscar(null, "%centro%", p)).extracting(Coleta::getNome)
+                .containsExactly("Carla", "Ana");
+        assertThat(coletaRepository.buscar(null, "%flores%", p)).extracting(Coleta::getId)
+                .containsExactly(antiga.getId());
+        assertThat(coletaRepository.buscar(null, "%988887%", p)).extracting(Coleta::getId)
+                .containsExactly(antiga.getId());
+        assertThat(coletaRepository.countByStatus(StatusColeta.PENDENTE)).isEqualTo(2);
+        assertThat(coletaRepository.findDetalhe(nova.getId())).isPresent();
     }
 
     @Test

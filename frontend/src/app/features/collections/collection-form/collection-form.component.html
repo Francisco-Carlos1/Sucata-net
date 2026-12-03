@@ -1,0 +1,64 @@
+<div class="page-content fade-in">
+  <div class="container estreito">
+    <header class="page-head">
+      <a routerLink="/coletas" class="btn-link">← Coletas</a>
+      <h1 class="section-title">{{ id ? 'Editar coleta' : 'Nova coleta' }}</h1>
+    </header>
+
+    <div *ngIf="carregando" class="skeleton skeleton-card"></div>
+
+    <form *ngIf="!carregando" class="card" (ngSubmit)="salvar()" novalidate>
+      <div class="card-body">
+        <div class="form-group">
+          <label class="form-label" for="nome">Nome</label>
+          <input id="nome" name="nome" class="form-control" [class.is-invalid]="erros.nome" [(ngModel)]="nome" (ngModelChange)="erros.nome = undefined"
+                 maxlength="120" autocomplete="off" placeholder="Nome de quem vai entregar o material">
+          <p class="form-error" *ngIf="erros.nome" role="alert">{{ erros.nome }}</p>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="rua">Rua</label>
+          <input id="rua" name="rua" class="form-control" [class.is-invalid]="erros.rua" [(ngModel)]="rua" (ngModelChange)="erros.rua = undefined"
+                 maxlength="150" autocomplete="off" placeholder="Ex.: Rua das Flores">
+          <p class="form-error" *ngIf="erros.rua" role="alert">{{ erros.rua }}</p>
+        </div>
+
+        <div class="par">
+          <div class="form-group">
+            <label class="form-label" for="numero">Número</label>
+            <input id="numero" name="numero" class="form-control" [class.is-invalid]="erros.numero" [(ngModel)]="numero" (ngModelChange)="erros.numero = undefined"
+                   maxlength="20" autocomplete="off" placeholder="Ex.: 123">
+            <p class="form-error" *ngIf="erros.numero" role="alert">{{ erros.numero }}</p>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="bairro">Bairro</label>
+            <input id="bairro" name="bairro" class="form-control" [class.is-invalid]="erros.bairro" [(ngModel)]="bairro" (ngModelChange)="erros.bairro = undefined"
+                   maxlength="100" autocomplete="off" placeholder="Ex.: Centro">
+            <p class="form-error" *ngIf="erros.bairro" role="alert">{{ erros.bairro }}</p>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="telefone">Número para contato</label>
+          <input id="telefone" name="telefone" class="form-control" type="tel" inputmode="tel"
+                 [class.is-invalid]="erros.telefone" [ngModel]="telefone" (ngModelChange)="aoDigitarTelefone($event)"
+                 maxlength="20" autocomplete="off" placeholder="(00) 00000-0000">
+          <p class="form-error" *ngIf="erros.telefone" role="alert">{{ erros.telefone }}</p>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="obs">Observação (opcional)</label>
+          <textarea id="obs" name="obs" class="form-control" rows="2" [(ngModel)]="observacao" maxlength="500"
+                    placeholder="Ex.: material no quintal, ligar antes, melhor horário..."></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg" [disabled]="salvando">
+          {{ salvando ? 'Salvando...' : (id ? 'Salvar alterações' : 'Cadastrar coleta') }}
+        </button>
+        <button *ngIf="id" type="button" class="btn btn-ghost btn-block excluir" (click)="excluir()" [disabled]="excluindo">
+          {{ excluindo ? 'Excluindo...' : 'Excluir coleta' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

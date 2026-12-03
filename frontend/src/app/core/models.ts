@@ -293,3 +293,29 @@ export interface PosicaoEstoque {
   valorTotal: number;
   itens: ItemEstoque[];
 }
+
+// ---------- Coletas ----------
+export type StatusColeta = 'PENDENTE' | 'REALIZADA';
+
+export interface Coleta {
+  id: number;
+  nome: string;
+  rua: string;
+  numero: string;
+  bairro: string;
+  telefone: string;
+  observacao: string | null;
+  status: StatusColeta;
+  realizadaEm: string | null;
+  usuarioNome: string;
+  createdAt: string;
+}
+
+export interface ColetaRequest {
+  nome: string;
+  rua: string;
+  numero: string;
+  bairro: string;
+  telefone: string;
+  observacao?: string;
+}

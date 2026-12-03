@@ -1,6 +1,7 @@
 <!-- Ícones reutilizados nos dois menus -->
 <ng-template #iconInicio><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="nav-icon" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></ng-template>
 <ng-template #iconCompras><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="nav-icon" aria-hidden="true"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg></ng-template>
+<ng-template #iconColetas><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="nav-icon" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg></ng-template>
 <ng-template #iconEstoque><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="nav-icon" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></ng-template>
 <ng-template #iconHistorico><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="nav-icon" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg></ng-template>
 <ng-template #iconRelatorios><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="nav-icon" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></ng-template>
@@ -19,6 +20,9 @@
       </a>
       <a routerLink="/compras" class="nav-item" [class.active]="isActive('/compras')">
         <ng-container *ngTemplateOutlet="iconCompras"></ng-container><span class="nav-label">Compras</span>
+      </a>
+      <a routerLink="/coletas" class="nav-item" [class.active]="isActive('/coletas')">
+        <ng-container *ngTemplateOutlet="iconColetas"></ng-container><span class="nav-label">Coletas</span>
       </a>
       <a routerLink="/estoque" class="nav-item" [class.active]="isActive('/estoque')">
         <ng-container *ngTemplateOutlet="iconEstoque"></ng-container><span class="nav-label">Estoque</span>
@@ -45,7 +49,7 @@
 <!-- Conteúdo -->
 <router-outlet></router-outlet>
 
-<!-- Menu do celular: 4 atalhos fixos + "Mais" (Histórico, Cadastro, Usuários, Sair) -->
+<!-- Menu do celular: 4 atalhos fixos + "Mais" (Coletas, Histórico, Cadastro, Usuários, Sair) -->
 <nav class="bottom-nav mobile-only" *ngIf="showNav" aria-label="Menu principal">
   <a routerLink="/dashboard" class="nav-item" [class.active]="isActive('/dashboard')">
     <ng-container *ngTemplateOutlet="iconInicio"></ng-container><span class="nav-label">Início</span>
@@ -59,7 +63,7 @@
   <a routerLink="/relatorios" class="nav-item" [class.active]="isActive('/relatorios')">
     <ng-container *ngTemplateOutlet="iconRelatorios"></ng-container><span class="nav-label">Relatórios</span>
   </a>
-  <button type="button" class="nav-item" [class.active]="maisAberto || isActive('/historico') || isActive('/materiais') || isActive('/usuarios')"
+  <button type="button" class="nav-item" [class.active]="maisAberto || isActive('/coletas') || isActive('/historico') || isActive('/materiais') || isActive('/usuarios')"
           (click)="maisAberto = !maisAberto" [attr.aria-expanded]="maisAberto" aria-controls="menu-mais">
     <ng-container *ngTemplateOutlet="iconMais"></ng-container><span class="nav-label">Mais</span>
   </button>
@@ -68,6 +72,9 @@
 <ng-container *ngIf="showNav && maisAberto">
   <div class="mais-overlay mobile-only" (click)="maisAberto = false"></div>
   <div id="menu-mais" class="mais-menu mobile-only" role="menu">
+    <a routerLink="/coletas" class="mais-item" role="menuitem" (click)="maisAberto = false">
+      <ng-container *ngTemplateOutlet="iconColetas"></ng-container> Coletas
+    </a>
     <a routerLink="/historico" class="mais-item" role="menuitem" (click)="maisAberto = false">
       <ng-container *ngTemplateOutlet="iconHistorico"></ng-container> Histórico de movimentações
     </a>
