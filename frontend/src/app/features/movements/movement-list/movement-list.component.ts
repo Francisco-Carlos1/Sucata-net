@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { MovimentacaoService, MaterialService } from '../../../core/services';
-import { Movimentacao, Material, TipoMovimentacao } from '../../../core/models';
+import { Movimentacao, Material, TipoMovimentacao, rotuloMovimentacao } from '../../../core/models';
 
 @Component({
   selector: 'app-movement-list',
@@ -72,9 +72,8 @@ export class MovementListComponent implements OnInit {
     return tipo === 'ENTRADA' || tipo === 'AJUSTE_POSITIVO' ? 'mov-in' : 'mov-out';
   }
 
-  getLabel(tipo: string): string {
-    const map: any = { ENTRADA: 'Entrada', SAIDA: 'Saída', AJUSTE_POSITIVO: 'Ajuste +', AJUSTE_NEGATIVO: 'Ajuste −' };
-    return map[tipo] || tipo;
+  getLabel(mov: Movimentacao): string {
+    return rotuloMovimentacao(mov);
   }
 
   formatQty(n: number): string {

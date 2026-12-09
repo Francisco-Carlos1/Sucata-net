@@ -1,8 +1,8 @@
 import { Component, OnInit } from '@angular/core';
-import { DashboardService, AuthService } from '../../core/services';
-import { DashboardData, Movimentacao } from '../../core/models';
+import { DashboardService, AuthService, CompraService } from '../../core/services';
+import { ComprasPendentes, DashboardData, Movimentacao, rotuloMovimentacao } from '../../core/models';
 
-/** Início: resumo do dia. O registro de entradas e saídas fica na tela de Estoque. */
+/** Início: resumo do dia. Compras ficam na tela Compras; saídas, na tela Estoque. */
 @Component({
   selector: 'app-dashboard',
   templateUrl: './dashboard.component.html',
@@ -10,6 +10,7 @@ import { DashboardData, Movimentacao } from '../../core/models';
 })
 export class DashboardComponent implements OnInit {
   data: DashboardData | null = null;
+  pendentes: ComprasPendentes | null = null;
   loading = true;
   error = false;
 
@@ -21,7 +22,8 @@ export class DashboardComponent implements OnInit {
 
   constructor(
     public auth: AuthService,
-    private dashboardService: DashboardService
+    private dashboardService: DashboardService,
+    private compraService: CompraService
   ) {}
 
   ngOnInit(): void {
@@ -35,6 +37,7 @@ export class DashboardComponent implements OnInit {
       next: (data) => { this.data = data; this.loading = false; },
       error: () => { this.error = true; this.loading = false; }
     });
+    this.compraService.pendentes().subscribe({ next: p => this.pendentes = p, error: () => {} });
   }
 
   entrou(mov: Movimentacao): boolean {
@@ -45,12 +48,8 @@ export class DashboardComponent implements OnInit {
     return n % 1 === 0 ? n.toString() : n.toFixed(2).replace('.', ',');
   }
 
-  getMovLabel(tipo: string): string {
-    const labels: Record<string, string> = {
-      'ENTRADA': 'Entrada', 'SAIDA': 'Saída',
-      'AJUSTE_POSITIVO': 'Ajuste +', 'AJUSTE_NEGATIVO': 'Ajuste −'
-    };
-    return labels[tipo] || tipo;
+  getMovLabel(mov: Movimentacao): string {
+    return rotuloMovimentacao(mov);
   }
 
   timeAgo(dateStr: string): string {

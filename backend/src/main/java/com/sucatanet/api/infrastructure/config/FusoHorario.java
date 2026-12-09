@@ -40,6 +40,11 @@ public class FusoHorario {
         return LocalDate.now(clock.withZone(zona));
     }
 
+    /** Agora, no horário UTC usado no banco. */
+    public LocalDateTime agoraUtc() {
+        return LocalDateTime.now(clock.withZone(ZoneOffset.UTC));
+    }
+
     /** Início do dia (00:00 no fuso do negócio) convertido para o horário UTC usado no banco. */
     public LocalDateTime inicioDoDiaUtc(LocalDate dia) {
         return dia.atStartOfDay(zona).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();

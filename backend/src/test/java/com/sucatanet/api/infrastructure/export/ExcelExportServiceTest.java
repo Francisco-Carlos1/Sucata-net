@@ -57,7 +57,8 @@ class ExcelExportServiceTest {
                                 .dataHora(Instant.parse("2026-12-02T12:05:00Z"))
                                 .materialNome("Cobre").unidadeMedida("KG").quantidade(new BigDecimal("100"))
                                 .precoUnitario(new BigDecimal("10.00")).valorTotal(new BigDecimal("1000.00"))
-                                .usuarioNome("Operador").observacao("Fornecedor João").build(),
+                                .usuarioNome("Operador").observacao("Lote do pátio")
+                                .compraId(12L).vendedorNome("João").situacaoPagamento("Não pago").build(),
                         RelatorioMovimentacoesResponse.Item.builder().id(2L)
                                 .dataHora(Instant.parse("2026-12-02T14:40:00Z"))
                                 .materialNome("Cobre").unidadeMedida("KG").quantidade(new BigDecimal("50"))
@@ -87,8 +88,13 @@ class ExcelExportServiceTest {
             // 12:05 UTC = 09:05 em Brasília
             assertThat(detalhe.getRow(1).getCell(0).getLocalDateTimeCellValue())
                     .isEqualTo(LocalDateTime.of(2026, 12, 2, 9, 5));
-            assertThat(detalhe.getRow(1).getCell(5).getNumericCellValue()).isEqualTo(1000.0);
-            assertThat(detalhe.getRow(1).getCell(7).getStringCellValue()).isEqualTo("Fornecedor João");
+            Row primeira = detalhe.getRow(1);
+            assertThat(primeira.getCell(1).getNumericCellValue()).isEqualTo(12.0);
+            assertThat(primeira.getCell(2).getStringCellValue()).isEqualTo("João");
+            assertThat(primeira.getCell(7).getNumericCellValue()).isEqualTo(1000.0);
+            assertThat(primeira.getCell(8).getStringCellValue()).isEqualTo("Não pago");
+            assertThat(primeira.getCell(10).getStringCellValue()).isEqualTo("Lote do pátio");
+            assertThat(linhaQueComecaCom(detalhe, "Total").getCell(7).getNumericCellValue()).isEqualTo(1650.0);
         }
         assertThat(ExcelExportService.nomeArquivoMovimentacoes(r)).isEqualTo("compras_2026-12-02.xlsx");
     }

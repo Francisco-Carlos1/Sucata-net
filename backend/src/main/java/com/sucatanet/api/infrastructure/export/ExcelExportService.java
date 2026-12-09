@@ -91,19 +91,25 @@ public class ExcelExportService {
             // ─── Aba 2: cada movimentação ───
             Sheet detalhe = wb.createSheet(compras ? "Compras" : "Saídas");
             String[] colsDetalhe = compras
-                    ? new String[]{"Data/Hora", "Material", "Quantidade", "Unidade", "Preço pago", "Total", "Registrado por", "Observação"}
+                    ? new String[]{"Data/Hora", "Compra nº", "Vendedor", "Material", "Quantidade", "Unidade",
+                                   "Preço pago", "Total", "Pagamento", "Registrado por", "Observação"}
                     : new String[]{"Data/Hora", "Material", "Quantidade", "Unidade", "Registrado por", "Observação"};
             linha = linhaTitulos(detalhe, e, 0, colsDetalhe);
             for (RelatorioMovimentacoesResponse.Item i : r.getItens()) {
                 Row row = detalhe.createRow(linha++);
-                dataHora(row, 0, i.getDataHora(), e.dataHora);
-                texto(row, 1, i.getMaterialNome(), e.texto);
-                numero(row, 2, i.getQuantidade(), e.decimal);
-                texto(row, 3, unidade(i.getUnidadeMedida()), e.texto);
-                int c = 4;
+                int c = 0;
+                dataHora(row, c++, i.getDataHora(), e.dataHora);
+                if (compras) {
+                    numero(row, c++, i.getCompraId(), e.inteiro);
+                    texto(row, c++, i.getVendedorNome(), e.texto);
+                }
+                texto(row, c++, i.getMaterialNome(), e.texto);
+                numero(row, c++, i.getQuantidade(), e.decimal);
+                texto(row, c++, unidade(i.getUnidadeMedida()), e.texto);
                 if (compras) {
                     numero(row, c++, i.getPrecoUnitario(), e.moeda);
                     numero(row, c++, i.getValorTotal(), e.moeda);
+                    texto(row, c++, i.getSituacaoPagamento(), e.texto);
                 }
                 texto(row, c++, i.getUsuarioNome(), e.texto);
                 texto(row, c, i.getObservacao(), e.texto);
@@ -112,13 +118,13 @@ public class ExcelExportService {
                 Row t = detalhe.createRow(linha);
                 for (int c = 0; c < colsDetalhe.length; c++) texto(t, c, "", e.totalTexto);
                 texto(t, 0, "Total", e.totalTexto);
-                numero(t, 5, r.getValorTotal(), e.totalMoeda);
+                numero(t, 7, r.getValorTotal(), e.totalMoeda);
             }
             detalhe.createFreezePane(0, 1);
             if (!r.getItens().isEmpty()) {
                 detalhe.setAutoFilter(new CellRangeAddress(0, r.getItens().size(), 0, colsDetalhe.length - 1));
             }
-            larguras(detalhe, compras ? new int[]{17, 24, 12, 9, 13, 14, 20, 36} : new int[]{17, 24, 12, 9, 20, 36});
+            larguras(detalhe, compras ? new int[]{17, 10, 22, 24, 12, 9, 13, 14, 12, 20, 36} : new int[]{17, 24, 12, 9, 20, 36});
 
             return gravar(wb);
         } catch (IOException ex) {

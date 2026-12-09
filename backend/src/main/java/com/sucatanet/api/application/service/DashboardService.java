@@ -58,9 +58,17 @@ public class DashboardService {
                 .totalAlertas(totalAlertas)
                 .materiaisEmAlerta(materiaisEmAlerta)
                 .ultimasMovimentacoes(ultimasMovimentacoes)
-                .comprasHoje(comprasHoje.size())
+                .comprasHoje(contarCompras(comprasHoje))
                 .valorComprasHoje(valorComprasHoje)
                 .valorTotalEstoque(valorTotal)
                 .build();
+    }
+
+    /** Uma compra com vários materiais conta uma vez; entradas antigas sem compra contam uma cada. */
+    static int contarCompras(List<MovimentacaoEstoque> entradas) {
+        long semCompra = entradas.stream().filter(m -> m.getCompra() == null).count();
+        long compras = entradas.stream().filter(m -> m.getCompra() != null)
+                .map(m -> m.getCompra().getId()).distinct().count();
+        return (int) (compras + semCompra);
     }
 }

@@ -31,6 +31,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** Saídas e ajustes avulsos. Entradas (compras) são testadas em {@link CompraServiceTest}. */
 @ExtendWith(MockitoExtension.class)
 class MovimentacaoServiceTest {
 
@@ -74,37 +75,40 @@ class MovimentacaoServiceTest {
     }
 
     @Test
-    void entradaSomaAoEstoqueERegistraSaldoAnteriorEPosterior() {
-        stubFluxoFeliz();
+    void entradaAvulsaEhRecusadaPoisTodaEntradaEhUmaCompra() {
+        assertThatThrownBy(() -> service.registrar(request(TipoMovimentacao.ENTRADA, "10")))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Compras");
 
-        MovimentacaoResponse resp = service.registrar(request(TipoMovimentacao.ENTRADA, "25.50"));
-
-        assertThat(cobre.getQuantidadeAtual()).isEqualByComparingTo("125.50");
-        assertThat(resp.getQuantidadeAnterior()).isEqualByComparingTo("100.00");
-        assertThat(resp.getQuantidadePosterior()).isEqualByComparingTo("125.50");
-        assertThat(resp.getUsuarioId()).isEqualTo(7L);
-        verify(materialRepository).save(cobre);
+        assertThat(cobre.getQuantidadeAtual()).isEqualByComparingTo("100.00");
+        verify(movimentacaoRepository, never()).save(any());
     }
 
     @Test
-    void ajustePositivoSomaAoEstoque() {
+    void saidaSubtraiDoEstoqueERegistraSaldoAnteriorEPosterior() {
         stubFluxoFeliz();
 
-        service.registrar(request(TipoMovimentacao.AJUSTE_POSITIVO, "10"));
-
-        assertThat(cobre.getQuantidadeAtual()).isEqualByComparingTo("110");
-    }
-
-    @Test
-    void saidaSubtraiDoEstoque() {
-        stubFluxoFeliz();
-
-        service.registrar(request(TipoMovimentacao.SAIDA, "40"));
+        MovimentacaoResponse resp = service.registrar(request(TipoMovimentacao.SAIDA, "40"));
 
         ArgumentCaptor<MovimentacaoEstoque> captor = ArgumentCaptor.forClass(MovimentacaoEstoque.class);
         verify(movimentacaoRepository).save(captor.capture());
         assertThat(captor.getValue().getQuantidadePosterior()).isEqualByComparingTo("60");
         assertThat(cobre.getQuantidadeAtual()).isEqualByComparingTo("60");
+        assertThat(resp.getQuantidadeAnterior()).isEqualByComparingTo("100.00");
+        assertThat(resp.getUsuarioId()).isEqualTo(7L);
+        assertThat(resp.getCompraId()).isNull();
+        verify(materialRepository).save(cobre);
+    }
+
+    @Test
+    void ajustePositivoSomaAoEstoqueSemAlterarOCustoMedio() {
+        cobre.setCustoMedio(new BigDecimal("11.50"));
+        stubFluxoFeliz();
+
+        service.registrar(request(TipoMovimentacao.AJUSTE_POSITIVO, "10"));
+
+        assertThat(cobre.getQuantidadeAtual()).isEqualByComparingTo("110");
+        assertThat(cobre.getCustoMedio()).isEqualByComparingTo("11.50");
     }
 
     @Test
@@ -130,36 +134,6 @@ class MovimentacaoServiceTest {
         verify(materialRepository, never()).save(any());
     }
 
-    // ─── Preço de compra e custo médio ─────────────────────────────
-
-    @Test
-    void compraComPrecoNegociadoRecalculaCustoMedioPonderado() {
-        // 100 kg em estoque a R$ 10,00 + compra de 50 kg a R$ 13,00 = R$ 11,00/kg
-        cobre.setCustoMedio(new BigDecimal("10.00"));
-        cobre.setPreco(new BigDecimal("10.00"));
-        stubFluxoFeliz();
-
-        MovimentacaoRequest r = request(TipoMovimentacao.ENTRADA, "50");
-        r.setPrecoUnitario(new BigDecimal("13.00"));
-        MovimentacaoResponse resp = service.registrar(r);
-
-        assertThat(cobre.getCustoMedio()).isEqualByComparingTo("11.00");
-        assertThat(resp.getPrecoUnitario()).isEqualByComparingTo("13.00");
-        assertThat(resp.getValorTotal()).isEqualByComparingTo("650.00");
-    }
-
-    @Test
-    void compraSemPrecoUsaOPrecoDeReferenciaDoMaterial() {
-        cobre.setCustoMedio(new BigDecimal("10.00"));
-        cobre.setPreco(new BigDecimal("16.00"));
-        stubFluxoFeliz();
-
-        MovimentacaoResponse resp = service.registrar(request(TipoMovimentacao.ENTRADA, "100"));
-
-        assertThat(resp.getPrecoUnitario()).isEqualByComparingTo("16.00");
-        assertThat(cobre.getCustoMedio()).isEqualByComparingTo("13.00");
-    }
-
     @Test
     void saidaNaoAlteraOCustoMedioNemGravaPreco() {
         cobre.setCustoMedio(new BigDecimal("11.50"));
@@ -173,20 +147,7 @@ class MovimentacaoServiceTest {
     }
 
     @Test
-    void ajustePositivoNaoAlteraOCustoMedio() {
-        cobre.setCustoMedio(new BigDecimal("11.50"));
-        stubFluxoFeliz();
-
-        service.registrar(request(TipoMovimentacao.AJUSTE_POSITIVO, "30"));
-
-        assertThat(cobre.getCustoMedio()).isEqualByComparingTo("11.50");
-    }
-
-    @Test
     void precoInformadoEmSaidaEhRecusado() {
-        when(authService.getAuthenticatedUsuario()).thenReturn(operador);
-        when(materialRepository.findByIdComLock(1L)).thenReturn(Optional.of(cobre));
-
         MovimentacaoRequest r = request(TipoMovimentacao.SAIDA, "10");
         r.setPrecoUnitario(new BigDecimal("5"));
 
@@ -195,24 +156,11 @@ class MovimentacaoServiceTest {
     }
 
     @Test
-    void compraComEstoqueZeradoAdotaOPrecoDaCompra() {
-        cobre.setQuantidadeAtual(BigDecimal.ZERO);
-        cobre.setCustoMedio(new BigDecimal("10.00"));
-        stubFluxoFeliz();
-
-        MovimentacaoRequest r = request(TipoMovimentacao.ENTRADA, "20");
-        r.setPrecoUnitario(new BigDecimal("14.00"));
-        service.registrar(r);
-
-        assertThat(cobre.getCustoMedio()).isEqualByComparingTo("14.00");
-    }
-
-    @Test
     void materialInexistenteLancaNotFound() {
         when(authService.getAuthenticatedUsuario()).thenReturn(operador);
         when(materialRepository.findByIdComLock(1L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.registrar(request(TipoMovimentacao.ENTRADA, "1")))
+        assertThatThrownBy(() -> service.registrar(request(TipoMovimentacao.SAIDA, "1")))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
@@ -222,7 +170,7 @@ class MovimentacaoServiceTest {
         when(authService.getAuthenticatedUsuario()).thenReturn(operador);
         when(materialRepository.findByIdComLock(1L)).thenReturn(Optional.of(cobre));
 
-        assertThatThrownBy(() -> service.registrar(request(TipoMovimentacao.ENTRADA, "1")))
+        assertThatThrownBy(() -> service.registrar(request(TipoMovimentacao.SAIDA, "1")))
                 .isInstanceOf(ResourceNotFoundException.class);
         verify(movimentacaoRepository, never()).save(any());
     }

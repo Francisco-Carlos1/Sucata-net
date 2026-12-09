@@ -1,0 +1,76 @@
+<div class="page-content fade-in">
+  <div class="container">
+    <div class="section-header cabecalho">
+      <h1 class="section-title">Coletas</h1>
+      <a routerLink="/coletas/nova" class="btn btn-primary">+ Nova coleta</a>
+    </div>
+
+    <div class="filtros">
+      <div class="search-bar">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" class="form-control" placeholder="Buscar nome, rua, bairro ou telefone"
+               aria-label="Buscar coletas" [(ngModel)]="busca" (input)="aoDigitar()">
+      </div>
+      <div class="chips" role="group" aria-label="Situação">
+        <button *ngFor="let f of filtrosStatus" type="button" class="btn btn-sm"
+                [ngClass]="status === f.valor ? 'btn-primary' : 'btn-outline'"
+                [attr.aria-pressed]="status === f.valor"
+                (click)="escolherStatus(f.valor)">{{ f.rotulo }}</button>
+      </div>
+    </div>
+
+    <div *ngIf="carregando">
+      <div class="skeleton skeleton-card" *ngFor="let i of [1, 2, 3]"></div>
+    </div>
+
+    <ng-container *ngIf="!carregando && !erro">
+      <p class="resumo" *ngIf="coletas.length > 0">
+        {{ coletas.length }} {{ coletas.length === 1 ? 'coleta' : 'coletas' }}{{ status === 'PENDENTE' ? ' a fazer' : status === 'REALIZADA' ? (coletas.length === 1 ? ' feita' : ' feitas') : '' }}
+        <span *ngIf="coletas.length >= limite"> (mostrando as {{ limite }} primeiras)</span>
+      </p>
+
+      <div *ngIf="coletas.length === 0" class="empty-state">
+        <p class="empty-state-title">
+          {{ busca ? 'Nenhuma coleta encontrada' : status === 'PENDENTE' ? 'Nenhuma coleta a fazer' : 'Nenhuma coleta' }}
+        </p>
+        <p class="empty-state-text">{{ busca ? 'Tente outra busca.' : 'Toque em Nova coleta para cadastrar.' }}</p>
+      </div>
+
+      <ul class="lista" *ngIf="coletas.length > 0">
+        <li *ngFor="let c of coletas">
+          <div class="card coleta" [class.feita]="c.status === 'REALIZADA'">
+            <div class="coleta-topo">
+              <strong class="coleta-nome">{{ c.nome }}</strong>
+              <span class="badge" [ngClass]="c.status === 'REALIZADA' ? 'badge-success' : 'badge-warning'">
+                {{ c.status === 'REALIZADA' ? 'Feita' : 'A fazer' }}
+              </span>
+            </div>
+            <a class="coleta-endereco" [href]="linkMapa(c)" target="_blank" rel="noopener"
+               [attr.aria-label]="'Abrir no mapa: ' + enderecoDe(c)">{{ enderecoDe(c) }}</a>
+            <a class="coleta-telefone" [href]="'tel:' + digitos(c.telefone)">{{ c.telefone }}</a>
+            <span class="coleta-obs" *ngIf="c.observacao">{{ c.observacao }}</span>
+            <span class="coleta-meta">
+              Cadastrada em {{ dataHoraBr(c.createdAt) }}<ng-container *ngIf="c.usuarioNome"> por {{ c.usuarioNome }}</ng-container>
+              <ng-container *ngIf="c.realizadaEm"> · feita em {{ dataHoraBr(c.realizadaEm) }}</ng-container>
+            </span>
+
+            <div class="acoes">
+              <a class="btn btn-sm btn-outline" [href]="'tel:' + digitos(c.telefone)">Ligar</a>
+              <a class="btn btn-sm btn-outline" [href]="linkWhatsApp(c.telefone)" target="_blank" rel="noopener">WhatsApp</a>
+              <a class="btn btn-sm btn-outline" [routerLink]="['/coletas', c.id, 'editar']">Editar</a>
+              <button type="button" class="btn btn-sm" [ngClass]="c.status === 'PENDENTE' ? 'btn-primary' : 'btn-ghost'"
+                      (click)="alternar(c)" [disabled]="alterandoId === c.id">
+                {{ alterandoId === c.id ? '...' : c.status === 'PENDENTE' ? '✓ Marcar feita' : 'Voltar p/ a fazer' }}
+              </button>
+            </div>
+          </div>
+        </li>
+      </ul>
+    </ng-container>
+
+    <div *ngIf="erro && !carregando" class="empty-state">
+      <p class="empty-state-title">Erro ao carregar</p>
+      <button class="btn btn-primary" (click)="carregar()">Tentar novamente</button>
+    </div>
+  </div>
+</div>

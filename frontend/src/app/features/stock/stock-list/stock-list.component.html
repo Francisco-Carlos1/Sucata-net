@@ -1,8 +1,10 @@
 <div class="page-content fade-in">
   <div class="container">
-    <header class="page-header">
+    <header class="page-header cabecalho">
       <h1 class="page-title">Estoque</h1>
+      <a routerLink="/compras/nova" class="btn btn-primary btn-sm">+ Nova compra</a>
     </header>
+    <p class="dica">Entradas são registradas em Compras. Aqui você registra as saídas.</p>
 
     <!-- Search -->
     <div class="search-bar">
@@ -53,10 +55,8 @@
             Custo médio {{ m.custoMedio | currency }}/{{ unidade(m) }} · Em estoque {{ m.valorEstoque | currency }}
           </p>
           <div class="mat-actions">
-            <button class="btn btn-outline" (click)="openSheet(m, 'ENTRADA')" [attr.aria-label]="'Registrar entrada de ' + m.nome">
-              <span class="sinal" aria-hidden="true">+</span> Entrada
-            </button>
-            <button class="btn btn-neutral" (click)="openSheet(m, 'SAIDA')" [attr.aria-label]="'Registrar saída de ' + m.nome">
+            <button class="btn btn-neutral" (click)="openSheet(m)" [disabled]="m.quantidadeAtual <= 0"
+                    [attr.aria-label]="'Registrar saída de ' + m.nome">
               <span class="sinal" aria-hidden="true">−</span> Saída
             </button>
           </div>
@@ -66,13 +66,13 @@
   </div>
 </div>
 
-<!-- Formulário de entrada / saída -->
+<!-- Formulário de saída -->
 <div class="sheet-overlay" *ngIf="showSheet" (click)="closeSheet()"></div>
-<div class="sheet" *ngIf="showSheet" role="dialog" [attr.aria-label]="(sheetType === 'ENTRADA' ? 'Entrada de ' : 'Saída de ') + sheetMaterial?.nome">
+<div class="sheet" *ngIf="showSheet" role="dialog" [attr.aria-label]="'Saída de ' + sheetMaterial?.nome">
   <div class="sheet-handle"></div>
   <div class="sheet-body">
     <div class="sheet-head">
-      <h3 class="sheet-title">{{ sheetType === 'ENTRADA' ? 'Entrada' : 'Saída' }} · {{ sheetMaterial?.nome }}</h3>
+      <h3 class="sheet-title">Saída · {{ sheetMaterial?.nome }}</h3>
       <div class="sheet-atual">
         <span>Em estoque</span>
         <strong>{{ formatQty(sheetMaterial?.quantidadeAtual || 0) }} <small>{{ sheetMaterial ? unidade(sheetMaterial) : '' }}</small></strong>
@@ -83,31 +83,18 @@
       <input id="qtd" type="number" class="form-control" inputmode="decimal"
              [(ngModel)]="sheetQuantity" placeholder="0" step="0.01" min="0.01" autofocus>
     </div>
-    <div class="form-group" *ngIf="sheetType === 'ENTRADA'">
-      <label class="form-label" for="preco">Preço pago (R$ / {{ sheetMaterial ? unidade(sheetMaterial) : '' }})</label>
-      <input id="preco" type="number" class="form-control" inputmode="decimal"
-             [(ngModel)]="sheetPrice" placeholder="0.00" step="0.01" min="0">
-      <span class="form-hint">Sugerido: {{ sheetMaterial?.preco | currency }}. Altere se a negociação foi diferente.</span>
-    </div>
     <div class="form-group">
       <label class="form-label" for="obs">Observação (opcional)</label>
-      <input id="obs" type="text" class="form-control" [(ngModel)]="sheetObs" placeholder="Ex: Lote do fornecedor X">
+      <input id="obs" type="text" class="form-control" [(ngModel)]="sheetObs" placeholder="Ex: Venda para a fundição X">
     </div>
     <div class="sheet-preview" *ngIf="sheetQuantity && sheetMaterial">
       <span>Estoque: {{ formatQty(sheetMaterial.quantidadeAtual) }}</span>
-      <span>→ {{ sheetType === 'ENTRADA'
-        ? formatQty(sheetMaterial.quantidadeAtual + (+sheetQuantity))
-        : formatQty(sheetMaterial.quantidadeAtual - (+sheetQuantity)) }}</span>
+      <span>→ {{ formatQty(sheetMaterial.quantidadeAtual - (+sheetQuantity)) }}</span>
     </div>
-    <div class="sheet-preview" *ngIf="sheetType === 'ENTRADA' && sheetQuantity && sheetMaterial && !sheetPriceInvalid">
-      <span>Total: {{ sheetTotal | currency }}</span>
-      <span>Custo médio: {{ sheetMaterial.custoMedio | currency }} → {{ sheetNovoCusto | currency }}</span>
-    </div>
-    <button class="btn btn-block btn-lg"
-            [class.btn-primary]="sheetType === 'ENTRADA'" [class.btn-dark]="sheetType === 'SAIDA'"
-            [disabled]="!sheetQuantity || +sheetQuantity <= 0 || sheetPriceInvalid || sheetLoading"
+    <button class="btn btn-block btn-lg btn-dark"
+            [disabled]="!sheetQuantity || +sheetQuantity <= 0 || sheetLoading"
             (click)="submitMovement()">
-      {{ sheetLoading ? 'Registrando...' : (sheetType === 'ENTRADA' ? 'Confirmar entrada' : 'Confirmar saída') }}
+      {{ sheetLoading ? 'Registrando...' : 'Confirmar saída' }}
     </button>
   </div>
 </div>

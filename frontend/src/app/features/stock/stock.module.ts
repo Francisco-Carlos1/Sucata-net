@@ -9,7 +9,7 @@ import { StockListComponent } from './stock-list/stock-list.component';
   imports: [
     CommonModule,
     FormsModule,
-    RouterModule.forChild([{ path: '', component: StockListComponent }])
+    RouterModule.forChild([{ path: '', component: StockListComponent }]) // também habilita routerLink
   ]
 })
 export class StockModule {}

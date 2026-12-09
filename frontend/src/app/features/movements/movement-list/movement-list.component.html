@@ -12,10 +12,10 @@
       </select>
       <select class="form-control form-select filter-select" [(ngModel)]="filterTipo" (change)="load()">
         <option [ngValue]="null">Todos tipos</option>
-        <option value="ENTRADA">Entrada</option>
-        <option value="SAIDA">Saída</option>
+        <option value="ENTRADA">Compras (entradas)</option>
+        <option value="SAIDA">Saídas</option>
         <option value="AJUSTE_POSITIVO">Ajuste +</option>
-        <option value="AJUSTE_NEGATIVO">Ajuste −</option>
+        <option value="AJUSTE_NEGATIVO">Ajuste − / cancelamentos</option>
       </select>
     </div>
 
@@ -57,7 +57,7 @@
           <tbody>
             <tr *ngFor="let mov of movimentacoes">
               <td class="nowrap">{{ formatDate(mov.createdAt) }}</td>
-              <td><span class="tipo" [ngClass]="getClass(mov.tipo)">{{ getLabel(mov.tipo) }}</span></td>
+              <td><span class="tipo" [ngClass]="getClass(mov.tipo)">{{ getLabel(mov) }}</span></td>
               <td class="font-semibold">{{ mov.materialNome }}</td>
               <td class="text-right nowrap qtd" [ngClass]="getClass(mov.tipo)">
                 {{ mov.tipo === 'ENTRADA' || mov.tipo === 'AJUSTE_POSITIVO' ? '+' : '−' }}{{ formatQty(mov.quantidade) }} {{ mov.materialUnidade }}
@@ -85,7 +85,7 @@
                 <svg *ngIf="mov.tipo === 'SAIDA' || mov.tipo === 'AJUSTE_NEGATIVO'" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-down-left"><path d="M17 17H7V7"/><path d="M17 7 7 17"/></svg>
               </span>
               <div class="mov-info">
-                <span class="mov-type">{{ getLabel(mov.tipo) }}</span>
+                <span class="mov-type">{{ getLabel(mov) }}</span>
                 <span class="mov-material">{{ mov.materialNome }}</span>
               </div>
               <span class="mov-amount" [ngClass]="getClass(mov.tipo)">

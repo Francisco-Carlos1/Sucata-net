@@ -67,5 +67,10 @@ public class RelatorioMovimentacoesResponse {
         private BigDecimal valorTotal;
         private String usuarioNome;
         private String observacao;
+        /** Só em compras registradas pela tela Compras. */
+        private Long compraId;
+        private String vendedorNome;
+        /** "Pago" ou "Não pago". */
+        private String situacaoPagamento;
     }
 }

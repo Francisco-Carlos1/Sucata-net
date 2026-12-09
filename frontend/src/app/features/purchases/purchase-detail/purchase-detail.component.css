@@ -1,0 +1,36 @@
+.estreito { max-width: 640px; }
+.page-head { padding: var(--space-4) 0 var(--space-2); }
+.aviso-ok { background: var(--color-primary-bg); color: var(--color-primary-dark); margin-bottom: var(--space-4); }
+
+.comprovante { margin-bottom: var(--space-4); }
+.topo { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); margin-bottom: var(--space-4); }
+.rotulo { margin: 0; font-size: var(--font-size-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--color-text-secondary); }
+.numero { margin: 2px 0 0; font-size: var(--font-size-3xl); font-weight: 800; }
+.data { margin: 0; color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+
+.dados { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin: 0 0 var(--space-4); }
+.dados div { min-width: 0; }
+.dados dt { font-size: var(--font-size-xs); color: var(--color-text-muted); }
+.dados dd { margin: 0; font-weight: 600; }
+.quebra { overflow-wrap: anywhere; }
+
+.itens { width: 100%; margin-bottom: var(--space-4); }
+.itens th, .itens td { padding: var(--space-2) var(--space-1); }
+.itens th.text-right { text-align: right; }
+.itens tfoot td { font-weight: 800; border-top: 2px solid var(--color-border); }
+.nowrap { white-space: nowrap; }
+.assinatura { margin: var(--space-6) 0 0; color: var(--color-text-secondary); }
+.cancelada { margin-top: var(--space-4); padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-danger-bg); color: var(--color-danger); font-weight: 600; font-size: var(--font-size-sm); }
+
+.acoes { display: flex; flex-direction: column; gap: var(--space-3); padding-bottom: var(--space-8); }
+.grade { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.perigo { color: var(--color-danger); }
+.caixa-cancelar p { margin: 0 0 var(--space-2); }
+
+@media print {
+  .comprovante { border: none !important; }
+  .numero { font-size: 22px; }
+}
+
+.pix { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+.centro { text-align: center; }

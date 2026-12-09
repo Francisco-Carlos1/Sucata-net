@@ -5,7 +5,10 @@ import { Router } from '@angular/router';
 import {
   LoginRequest, LoginResponse, Usuario, Material, MaterialRequest,
   MovimentacaoRequest, Movimentacao, DashboardData, Page, TipoMovimentacao,
-  UserResponse, CreateUserRequest, RelatorioFiltro, RelatorioMovimentacoes, PosicaoEstoque
+  UserResponse, CreateUserRequest, RelatorioFiltro, RelatorioMovimentacoes, PosicaoEstoque,
+  Compra, CompraRequest, CompraFiltro, ComprasPendentes, VendedorSugestao, StatusPagamento,
+  PendenciaVendedor, UltimoPreco,
+  Coleta, ColetaRequest, StatusColeta
 } from './models';
 
 import { environment } from '../../environments/environment';
@@ -122,6 +125,61 @@ export class MovimentacaoService {
 }
 
 @Injectable({ providedIn: 'root' })
+export class CompraService {
+  constructor(private http: HttpClient) {}
+
+  registrar(req: CompraRequest): Observable<Compra> {
+    return this.http.post<Compra>(`${API}/compras`, req);
+  }
+
+  listar(f: CompraFiltro = {}): Observable<Compra[]> {
+    let p = new HttpParams();
+    if (f.busca?.trim()) p = p.set('busca', f.busca.trim());
+    if (f.inicio) p = p.set('inicio', f.inicio);
+    if (f.fim) p = p.set('fim', f.fim);
+    if (f.materialId) p = p.set('materialId', f.materialId);
+    if (f.formaPagamento) p = p.set('formaPagamento', f.formaPagamento);
+    if (f.statusPagamento) p = p.set('statusPagamento', f.statusPagamento);
+    if (f.canceladas) p = p.set('canceladas', true);
+    return this.http.get<Compra[]>(`${API}/compras`, { params: p });
+  }
+
+  buscar(id: number): Observable<Compra> {
+    return this.http.get<Compra>(`${API}/compras/${id}`);
+  }
+
+  pendentes(): Observable<ComprasPendentes> {
+    return this.http.get<ComprasPendentes>(`${API}/compras/pendentes`);
+  }
+
+  pendentesPorVendedor(): Observable<PendenciaVendedor[]> {
+    return this.http.get<PendenciaVendedor[]>(`${API}/compras/pendentes/vendedores`);
+  }
+
+  pagarVarias(compraIds: number[]): Observable<Compra[]> {
+    return this.http.post<Compra[]>(`${API}/compras/pagar`, { compraIds });
+  }
+
+  ultimosPrecos(vendedor?: string): Observable<UltimoPreco[]> {
+    let p = new HttpParams();
+    if (vendedor?.trim()) p = p.set('vendedor', vendedor.trim());
+    return this.http.get<UltimoPreco[]>(`${API}/compras/ultimos-precos`, { params: p });
+  }
+
+  vendedores(): Observable<VendedorSugestao[]> {
+    return this.http.get<VendedorSugestao[]>(`${API}/compras/vendedores`);
+  }
+
+  alterarPagamento(id: number, statusPagamento: StatusPagamento): Observable<Compra> {
+    return this.http.patch<Compra>(`${API}/compras/${id}/pagamento`, { statusPagamento });
+  }
+
+  cancelar(id: number, motivo?: string): Observable<Compra> {
+    return this.http.post<Compra>(`${API}/compras/${id}/cancelar`, { motivo: motivo || null });
+  }
+}
+
+@Injectable({ providedIn: 'root' })
 export class DashboardService {
   constructor(private http: HttpClient) {}
 
@@ -211,5 +269,37 @@ export class ReportService {
         setTimeout(() => URL.revokeObjectURL(link.href), 1000);
       })
     );
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class ColetaService {
+  constructor(private http: HttpClient) {}
+
+  cadastrar(req: ColetaRequest): Observable<Coleta> {
+    return this.http.post<Coleta>(`${API}/coletas`, req);
+  }
+
+  atualizar(id: number, req: ColetaRequest): Observable<Coleta> {
+    return this.http.put<Coleta>(`${API}/coletas/${id}`, req);
+  }
+
+  listar(busca?: string, status?: StatusColeta | null): Observable<Coleta[]> {
+    let p = new HttpParams();
+    if (busca?.trim()) p = p.set('busca', busca.trim());
+    if (status) p = p.set('status', status);
+    return this.http.get<Coleta[]>(`${API}/coletas`, { params: p });
+  }
+
+  buscar(id: number): Observable<Coleta> {
+    return this.http.get<Coleta>(`${API}/coletas/${id}`);
+  }
+
+  alterarStatus(id: number, status: StatusColeta): Observable<Coleta> {
+    return this.http.patch<Coleta>(`${API}/coletas/${id}/status`, { status });
+  }
+
+  excluir(id: number): Observable<void> {
+    return this.http.delete<void>(`${API}/coletas/${id}`);
   }
 }
