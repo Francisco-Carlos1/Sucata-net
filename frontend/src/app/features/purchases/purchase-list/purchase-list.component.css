@@ -34,3 +34,13 @@
 @media (min-width: 768px) {
   .lista { grid-template-columns: 1fr 1fr; }
 }
+
+.por-vendedor { margin-bottom: var(--space-2); }
+.por-vendedor-titulo { font-size: var(--font-size-base); font-weight: 700; margin: var(--space-4) 0 var(--space-2); }
+.grupo { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3);
+  padding: var(--space-3) var(--space-4); margin-bottom: var(--space-2); }
+.grupo-info { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.botoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+@media (max-width: 480px) {
+  .compra-lado .botoes { flex-direction: column; align-items: stretch; }
+}

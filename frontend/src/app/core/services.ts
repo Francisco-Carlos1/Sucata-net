@@ -7,6 +7,7 @@ import {
   MovimentacaoRequest, Movimentacao, DashboardData, Page, TipoMovimentacao,
   UserResponse, CreateUserRequest, RelatorioFiltro, RelatorioMovimentacoes, PosicaoEstoque,
   Compra, CompraRequest, CompraFiltro, ComprasPendentes, VendedorSugestao, StatusPagamento,
+  PendenciaVendedor, UltimoPreco,
   Coleta, ColetaRequest, StatusColeta
 } from './models';
 
@@ -149,6 +150,20 @@ export class CompraService {
 
   pendentes(): Observable<ComprasPendentes> {
     return this.http.get<ComprasPendentes>(`${API}/compras/pendentes`);
+  }
+
+  pendentesPorVendedor(): Observable<PendenciaVendedor[]> {
+    return this.http.get<PendenciaVendedor[]>(`${API}/compras/pendentes/vendedores`);
+  }
+
+  pagarVarias(compraIds: number[]): Observable<Compra[]> {
+    return this.http.post<Compra[]>(`${API}/compras/pagar`, { compraIds });
+  }
+
+  ultimosPrecos(vendedor?: string): Observable<UltimoPreco[]> {
+    let p = new HttpParams();
+    if (vendedor?.trim()) p = p.set('vendedor', vendedor.trim());
+    return this.http.get<UltimoPreco[]>(`${API}/compras/ultimos-precos`, { params: p });
   }
 
   vendedores(): Observable<VendedorSugestao[]> {

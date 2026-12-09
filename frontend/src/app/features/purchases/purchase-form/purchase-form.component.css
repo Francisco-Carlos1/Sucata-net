@@ -20,3 +20,8 @@
 .linha-total.grande { font-size: var(--font-size-xl); margin-bottom: var(--space-3); }
 .linha-total.grande strong { font-size: var(--font-size-3xl); font-weight: 800; color: var(--color-primary); }
 .centro { text-align: center; display: block; margin-top: var(--space-2); }
+
+.aviso { margin-bottom: var(--space-4); justify-content: space-between; }
+.campo-data { max-width: 220px; }
+.destaque { color: var(--color-warning-dark); font-weight: 600; }
+.ultimo-preco { color: var(--color-info); }

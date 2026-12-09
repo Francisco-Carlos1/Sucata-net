@@ -5,6 +5,9 @@ import com.sucatanet.api.application.dto.CompraRequest;
 import com.sucatanet.api.application.dto.CompraResponse;
 import com.sucatanet.api.application.dto.ComprasPendentesResponse;
 import com.sucatanet.api.application.dto.PagamentoRequest;
+import com.sucatanet.api.application.dto.PagarVariasRequest;
+import com.sucatanet.api.application.dto.PendenciaVendedor;
+import com.sucatanet.api.application.dto.UltimoPreco;
 import com.sucatanet.api.application.dto.VendedorSugestao;
 import com.sucatanet.api.application.service.CompraService;
 import com.sucatanet.api.domain.model.FormaPagamento;
@@ -55,6 +58,25 @@ public class CompraController {
     @Operation(summary = "Total a pagar", description = "Quantidade e valor das compras ainda não pagas")
     public ResponseEntity<ComprasPendentesResponse> pendentes() {
         return ResponseEntity.ok(compraService.pendentes());
+    }
+
+    @GetMapping("/pendentes/vendedores")
+    @Operation(summary = "A pagar por vendedor", description = "Compras não pagas agrupadas por vendedor")
+    public ResponseEntity<List<PendenciaVendedor>> pendentesPorVendedor() {
+        return ResponseEntity.ok(compraService.pendentesPorVendedor());
+    }
+
+    @PostMapping("/pagar")
+    @Operation(summary = "Marcar várias compras como pagas")
+    public ResponseEntity<List<CompraResponse>> pagarVarias(@Valid @RequestBody PagarVariasRequest request) {
+        return ResponseEntity.ok(compraService.pagarVarias(request.getCompraIds()));
+    }
+
+    @GetMapping("/ultimos-precos")
+    @Operation(summary = "Último preço pago por material",
+            description = "Com 'vendedor', traz também o último preço pago a esse vendedor")
+    public ResponseEntity<List<UltimoPreco>> ultimosPrecos(@RequestParam(required = false) String vendedor) {
+        return ResponseEntity.ok(compraService.ultimosPrecos(vendedor));
     }
 
     @GetMapping("/vendedores")

@@ -2,7 +2,6 @@ package com.sucatanet.api.domain.model;
 
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.CreationTimestamp;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -53,7 +52,17 @@ public class MovimentacaoEstoque {
     @JoinColumn(name = "compra_id")
     private Compra compra;
 
-    @CreationTimestamp
+    /**
+     * Momento da movimentação (UTC). Preenchido com a hora atual ao gravar; nas entradas de uma
+     * compra lançada depois, recebe a data da compra para relatórios e Início ficarem no dia certo.
+     */
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @PrePersist
+    void preencherMomento() {
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now(java.time.ZoneOffset.UTC);
+        }
+    }
 }

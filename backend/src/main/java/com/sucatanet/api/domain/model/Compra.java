@@ -53,8 +53,20 @@ public class Compra {
     @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario usuario;
 
+    /**
+     * Momento da compra (UTC): normalmente o do registro; numa compra lançada depois, o dia escolhido.
+     * Relatórios, Início e lista usam esta data. {@link #createdAt} guarda quando foi registrada.
+     */
+    @Column(name = "data_compra", nullable = false)
+    private LocalDateTime dataCompra;
+
     @Column(name = "pago_em")
     private LocalDateTime pagoEm;
+
+    /** Quem marcou como paga. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "pago_por_id")
+    private Usuario pagoPor;
 
     @Column(nullable = false)
     @Builder.Default
@@ -73,4 +85,11 @@ public class Compra {
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @PrePersist
+    void preencherDataCompra() {
+        if (dataCompra == null) {
+            dataCompra = LocalDateTime.now(java.time.ZoneOffset.UTC);
+        }
+    }
 }

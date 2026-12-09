@@ -189,4 +189,35 @@ class RepositoryQueriesTest {
         // 150 kg × R$ 11,00 de custo médio (e não × R$ 12,00 do preço de referência)
         assertThat(materialRepository.sumValorTotalEstoque()).isEqualByComparingTo("1650");
     }
+
+    @Test
+    void pendentesEUltimosPrecosIgnoramCanceladasEUsamADataDaCompra() {
+        Compra antiga = em.persist(Compra.builder().vendedorNome("João").formaPagamento(FormaPagamento.PIX)
+                .statusPagamento(StatusPagamento.PENDENTE).usuario(usuario)
+                .dataCompra(LocalDateTime.now().minusDays(3)).build());
+        Compra nova = em.persist(Compra.builder().vendedorNome("Maria").formaPagamento(FormaPagamento.PIX)
+                .statusPagamento(StatusPagamento.PENDENTE).usuario(usuario).build());
+        Compra paga = em.persist(Compra.builder().vendedorNome("Maria").formaPagamento(FormaPagamento.PIX)
+                .statusPagamento(StatusPagamento.PAGO).usuario(usuario).build());
+        Compra cancelada = em.persist(Compra.builder().vendedorNome("João").formaPagamento(FormaPagamento.PIX)
+                .statusPagamento(StatusPagamento.PENDENTE).usuario(usuario).cancelada(true).build());
+        MovimentacaoEstoque a = mov(cobre, TipoMovimentacao.ENTRADA, "10", "38.00");
+        a.setCompra(antiga);
+        MovimentacaoEstoque b = mov(cobre, TipoMovimentacao.ENTRADA, "10", "39.50");
+        b.setCompra(nova);
+        MovimentacaoEstoque c = mov(cobre, TipoMovimentacao.ENTRADA, "10", "99.00");
+        c.setCompra(cancelada);
+        em.flush();
+        em.clear();
+
+        assertThat(compraRepository.findPendentes()).extracting(Compra::getId)
+                .containsExactly(antiga.getId(), nova.getId());
+        assertThat(compraRepository.findById(paga.getId()).orElseThrow().getDataCompra()).isNotNull();
+
+        List<MovimentacaoEstoque> todos = movimentacaoRepository.findItensDeCompraRecentes(null, PageRequest.of(0, 10));
+        assertThat(todos).extracting(MovimentacaoEstoque::getPrecoUnitario)
+                .extracting(BigDecimal::toPlainString).containsExactlyInAnyOrder("38.00", "39.50");
+        assertThat(movimentacaoRepository.findItensDeCompraRecentes("joão", PageRequest.of(0, 10)))
+                .singleElement().satisfies(m -> assertThat(m.getPrecoUnitario()).isEqualByComparingTo("38.00"));
+    }
 }

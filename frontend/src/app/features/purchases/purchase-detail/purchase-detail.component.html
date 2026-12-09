@@ -23,7 +23,7 @@
             <div>
               <p class="rotulo">Comprovante de compra</p>
               <h1 class="numero">Nº {{ compra.id }}</h1>
-              <p class="data">{{ dataHoraBr(compra.createdAt) }}</p>
+              <p class="data">{{ dataCompraTexto(compra) }}</p>
             </div>
             <span class="badge" [ngClass]="compra.cancelada ? 'badge-danger' : compra.statusPagamento === 'PAGO' ? 'badge-success' : 'badge-warning'">
               {{ compra.cancelada ? 'Cancelada' : compra.statusPagamento === 'PAGO' ? 'Pago' : 'Não pago' }}
@@ -33,9 +33,15 @@
           <dl class="dados">
             <div *ngIf="compra.vendedorNome"><dt>Vendedor</dt><dd>{{ compra.vendedorNome }}</dd></div>
             <div><dt>Pagamento</dt><dd>{{ nomeFormaPagamento(compra.formaPagamento) }}</dd></div>
-            <div *ngIf="compra.chavePix"><dt>Chave Pix</dt><dd class="quebra">{{ compra.chavePix }}</dd></div>
-            <div *ngIf="compra.pagoEm && !compra.cancelada"><dt>Pago em</dt><dd>{{ dataHoraBr(compra.pagoEm) }}</dd></div>
-            <div><dt>Registrado por</dt><dd>{{ compra.usuarioNome }}</dd></div>
+            <div *ngIf="compra.chavePix"><dt>Chave Pix</dt>
+              <dd class="pix">
+                <span class="quebra">{{ compra.chavePix }}</span>
+                <button type="button" class="btn btn-outline btn-sm no-print" (click)="copiarPix()">Copiar Pix</button>
+              </dd>
+            </div>
+            <div *ngIf="compra.pagoEm && !compra.cancelada"><dt>Pago em</dt>
+              <dd>{{ dataHoraBr(compra.pagoEm) }}<ng-container *ngIf="compra.pagoPorNome"> por {{ compra.pagoPorNome }}</ng-container></dd></div>
+            <div><dt>Registrado por</dt><dd>{{ compra.usuarioNome }}<ng-container *ngIf="lancadaDepois(compra)">, em {{ dataHoraBr(compra.createdAt) }}</ng-container></dd></div>
             <div *ngIf="compra.observacao"><dt>Observação</dt><dd>{{ compra.observacao }}</dd></div>
           </dl>
 
@@ -84,8 +90,11 @@
 
         <a routerLink="/compras/nova" class="btn btn-neutral btn-block">+ Nova compra</a>
 
-        <button *ngIf="!compra.cancelada && !mostrarCancelar" class="btn btn-ghost btn-block perigo"
+        <button *ngIf="compra.podeCancelar && !mostrarCancelar" class="btn btn-ghost btn-block perigo"
                 (click)="mostrarCancelar = true">Cancelar compra</button>
+        <p class="form-hint centro" *ngIf="!compra.cancelada && !compra.podeCancelar">
+          Só o administrador pode cancelar esta compra.
+        </p>
 
         <div class="card caixa-cancelar" *ngIf="mostrarCancelar">
           <div class="card-body">

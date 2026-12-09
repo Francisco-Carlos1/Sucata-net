@@ -49,6 +49,17 @@ public interface MovimentacaoEstoqueRepository extends JpaRepository<Movimentaca
     List<MovimentacaoEstoque> findByCompraIds(@Param("compraIds") List<Long> compraIds);
 
     /**
+     * Itens de compras válidas (não canceladas), mais recentes primeiro, para achar o último preço
+     * pago de cada material. {@code vendedor} (minúsculo) restringe ao nome exato do vendedor.
+     */
+    @Query("SELECT m FROM MovimentacaoEstoque m JOIN FETCH m.compra c " +
+           "WHERE m.tipo = com.sucatanet.api.domain.model.TipoMovimentacao.ENTRADA " +
+           "AND c.cancelada = false AND m.precoUnitario IS NOT NULL " +
+           "AND (:vendedor IS NULL OR LOWER(TRIM(c.vendedorNome)) = :vendedor) " +
+           "ORDER BY m.createdAt DESC, m.id DESC")
+    List<MovimentacaoEstoque> findItensDeCompraRecentes(@Param("vendedor") String vendedor, Pageable pageable);
+
+    /**
      * Movimentações de um tipo no intervalo [inicio, fim) em UTC, opcionalmente de um material,
      * em ordem cronológica. Base dos relatórios de compras e saídas. Entradas de compras
      * canceladas ficam de fora.

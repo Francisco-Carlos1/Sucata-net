@@ -7,6 +7,7 @@ import jakarta.validation.constraints.*;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 @Data
@@ -17,6 +18,9 @@ public class CompraRequest {
 
     @Size(max = 140, message = "Chave Pix deve ter no máximo 140 caracteres")
     private String chavePix;
+
+    /** Dia da compra (horário de Brasília). Vazio = agora. Aceita até 7 dias para trás. */
+    private LocalDate dataCompra;
 
     @NotNull(message = "Forma de pagamento é obrigatória")
     private FormaPagamento formaPagamento;

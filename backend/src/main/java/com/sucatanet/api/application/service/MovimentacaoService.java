@@ -124,6 +124,8 @@ public class MovimentacaoService {
                 .precoUnitario(precoUnitario)
                 .observacao(observacao)
                 .compra(compra)
+                // Entrada de compra lançada depois fica no dia da compra; o resto, na hora atual
+                .createdAt(tipo == TipoMovimentacao.ENTRADA && compra != null ? compra.getDataCompra() : null)
                 .build());
 
         material.setQuantidadeAtual(quantidadePosterior);

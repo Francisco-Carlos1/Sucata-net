@@ -58,4 +58,18 @@ class DashboardServiceTest {
         assertThat(r.getValorComprasHoje()).isEqualByComparingTo("1650.00");
         assertThat(r.getValorTotalEstoque()).isEqualByComparingTo("1350.00");
     }
+
+    @Test
+    void compraComVariosMateriaisContaUmaVez() {
+        com.sucatanet.api.domain.model.Compra c1 = com.sucatanet.api.domain.model.Compra.builder().id(1L).build();
+        com.sucatanet.api.domain.model.Compra c2 = com.sucatanet.api.domain.model.Compra.builder().id(2L).build();
+        List<MovimentacaoEstoque> entradas = List.of(
+                MovimentacaoEstoque.builder().compra(c1).build(),
+                MovimentacaoEstoque.builder().compra(c1).build(),
+                MovimentacaoEstoque.builder().compra(c1).build(),
+                MovimentacaoEstoque.builder().compra(c2).build(),
+                MovimentacaoEstoque.builder().build());
+
+        assertThat(DashboardService.contarCompras(entradas)).isEqualTo(3);
+    }
 }

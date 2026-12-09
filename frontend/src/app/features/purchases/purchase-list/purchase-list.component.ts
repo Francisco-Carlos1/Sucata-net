@@ -2,9 +2,10 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { CompraService, MaterialService, NotificationService } from '../../../core/services';
 import {
-  Compra, CompraFiltro, ComprasPendentes, FORMAS_PAGAMENTO, FormaPagamento, Material, nomeFormaPagamento
+  Compra, CompraFiltro, ComprasPendentes, FORMAS_PAGAMENTO, FormaPagamento, Material, nomeFormaPagamento,
+  PendenciaVendedor
 } from '../../../core/models';
-import { centavos, dataHoraBr, isoDia, qtdBr, unidade } from '../compras-util';
+import { centavos, copiarTexto, dataCompraTexto, dataHoraBr, isoDia, moedaBr, qtdBr, unidade } from '../compras-util';
 
 type Periodo = 'TUDO' | 'HOJE' | '7D' | '30D' | 'PERSONALIZADO';
 type Situacao = '' | 'PENDENTE' | 'PAGO' | 'CANCELADAS';
@@ -18,6 +19,7 @@ export class PurchaseListComponent implements OnInit, OnDestroy {
   readonly formas = FORMAS_PAGAMENTO;
   readonly nomeFormaPagamento = nomeFormaPagamento;
   readonly dataHoraBr = dataHoraBr;
+  readonly dataCompraTexto = dataCompraTexto;
   readonly qtdBr = qtdBr;
   readonly unidade = unidade;
   readonly limite = 500;
@@ -43,6 +45,9 @@ export class PurchaseListComponent implements OnInit, OnDestroy {
   carregando = true;
   erro = false;
   pagandoId: number | null = null;
+  /** Compras não pagas agrupadas por vendedor (mostrado no filtro "Não pagas"). */
+  porVendedor: PendenciaVendedor[] = [];
+  pagandoGrupo: PendenciaVendedor | null = null;
 
   private temporizador?: ReturnType<typeof setTimeout>;
 
@@ -57,7 +62,8 @@ export class PurchaseListComponent implements OnInit, OnDestroy {
     const status = this.route.snapshot.queryParamMap.get('situacao');
     if (status === 'PENDENTE' || status === 'PAGO') this.situacao = status;
     this.materialService.listar().subscribe({ next: m => this.materiais = m, error: () => {} });
-    this.carregar();
+    if (this.route.snapshot.queryParamMap.get('periodo') === 'HOJE') this.escolherPeriodo('HOJE');
+    else this.carregar();
   }
 
   ngOnDestroy(): void {
@@ -140,6 +146,44 @@ export class PurchaseListComponent implements OnInit, OnDestroy {
       }
     });
     this.compraService.pendentes().subscribe({ next: p => this.pendentes = p, error: () => {} });
+    if (this.situacao === 'PENDENTE') {
+      this.compraService.pendentesPorVendedor().subscribe({ next: g => this.porVendedor = g, error: () => {} });
+    } else {
+      this.porVendedor = [];
+    }
+  }
+
+  /** Mostra o agrupamento por vendedor só quando há mais de um grupo ou algum vendedor com várias compras. */
+  get mostrarPorVendedor(): boolean {
+    return this.situacao === 'PENDENTE' && !this.carregando && !this.erro
+      && this.porVendedor.some(g => g.quantidade > 1);
+  }
+
+  pagarTodas(g: PendenciaVendedor): void {
+    if (this.pagandoGrupo) return;
+    const quem = g.vendedorNome || 'sem vendedor informado';
+    if (!confirm(`Confirmar que as ${g.quantidade} compras de ${quem} (${moedaBr(g.valor)}) foram pagas?`)) return;
+    this.pagandoGrupo = g;
+    this.compraService.pagarVarias(g.compraIds).subscribe({
+      next: () => {
+        this.pagandoGrupo = null;
+        this.notify.success(`✓ ${g.quantidade} compras de ${quem} pagas`);
+        this.carregar();
+      },
+      error: err => {
+        this.pagandoGrupo = null;
+        this.notify.error(err?.error?.mensagem || 'Não foi possível marcar as compras como pagas.');
+        this.carregar();
+      }
+    });
+  }
+
+  async copiarPix(chave: string | null, ev?: Event): Promise<void> {
+    ev?.stopPropagation();
+    ev?.preventDefault();
+    if (!chave) return;
+    if (await copiarTexto(chave)) this.notify.success('✓ Chave Pix copiada');
+    else this.notify.error('Não foi possível copiar a chave Pix.');
   }
 
   marcarComoPaga(c: Compra, ev: Event): void {

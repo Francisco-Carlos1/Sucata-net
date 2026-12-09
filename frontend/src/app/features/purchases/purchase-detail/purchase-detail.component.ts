@@ -2,7 +2,9 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { CompraService, NotificationService } from '../../../core/services';
 import { Compra, nomeFormaPagamento } from '../../../core/models';
-import { dataHoraBr, pesoTotal, qtdBr, textoComprovante, unidade } from '../compras-util';
+import {
+  copiarTexto, dataCompraTexto, dataHoraBr, lancadaDepois, pesoTotal, qtdBr, textoComprovante, unidade
+} from '../compras-util';
 
 @Component({
   selector: 'app-purchase-detail',
@@ -15,6 +17,8 @@ export class PurchaseDetailComponent implements OnInit {
   readonly dataHoraBr = dataHoraBr;
   readonly nomeFormaPagamento = nomeFormaPagamento;
   readonly pesoTotal = pesoTotal;
+  readonly dataCompraTexto = dataCompraTexto;
+  readonly lancadaDepois = lancadaDepois;
 
   compra: Compra | null = null;
   carregando = true;
@@ -94,12 +98,14 @@ export class PurchaseDetailComponent implements OnInit {
 
   async copiar(): Promise<void> {
     if (!this.compra) return;
-    try {
-      await navigator.clipboard.writeText(textoComprovante(this.compra));
-      this.notify.success('✓ Comprovante copiado');
-    } catch {
-      this.notify.error('Não foi possível copiar. Use Imprimir / PDF.');
-    }
+    if (await copiarTexto(textoComprovante(this.compra))) this.notify.success('✓ Comprovante copiado');
+    else this.notify.error('Não foi possível copiar. Use Imprimir / PDF.');
+  }
+
+  async copiarPix(): Promise<void> {
+    if (!this.compra?.chavePix) return;
+    if (await copiarTexto(this.compra.chavePix)) this.notify.success('✓ Chave Pix copiada');
+    else this.notify.error('Não foi possível copiar. Selecione a chave e copie.');
   }
 
   imprimir(): void {

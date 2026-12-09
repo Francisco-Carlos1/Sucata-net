@@ -33,9 +33,16 @@ public class CompraResponse {
     private BigDecimal totalKg;
     private BigDecimal totalUn;
     private String observacao;
+    private Long usuarioId;
     private String usuarioNome;
+    /** Momento da compra (pode ser de um dia anterior ao registro). */
+    private Instant dataCompra;
+    /** Quando foi registrada no sistema. */
     private Instant createdAt;
     private Instant pagoEm;
+    private String pagoPorNome;
+    /** Se o usuário logado pode cancelar (admin, ou quem registrou, no mesmo dia). */
+    private boolean podeCancelar;
     private boolean cancelada;
     private Instant canceladaEm;
     private String canceladaPorNome;
@@ -86,9 +93,12 @@ public class CompraResponse {
                 .totalKg(kg)
                 .totalUn(un)
                 .observacao(c.getObservacao())
+                .usuarioId(c.getUsuario() != null ? c.getUsuario().getId() : null)
                 .usuarioNome(c.getUsuario() != null ? c.getUsuario().getNome() : null)
+                .dataCompra(FusoHorario.utcParaInstant(c.getDataCompra() != null ? c.getDataCompra() : c.getCreatedAt()))
                 .createdAt(FusoHorario.utcParaInstant(c.getCreatedAt()))
                 .pagoEm(FusoHorario.utcParaInstant(c.getPagoEm()))
+                .pagoPorNome(c.getPagoPor() != null ? c.getPagoPor().getNome() : null)
                 .cancelada(Boolean.TRUE.equals(c.getCancelada()))
                 .canceladaEm(FusoHorario.utcParaInstant(c.getCanceladaEm()))
                 .canceladaPorNome(c.getCanceladaPor() != null ? c.getCanceladaPor().getNome() : null)

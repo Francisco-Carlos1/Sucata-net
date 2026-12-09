@@ -31,3 +31,6 @@
   .comprovante { border: none !important; }
   .numero { font-size: 22px; }
 }
+
+.pix { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+.centro { text-align: center; }

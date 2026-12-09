@@ -30,6 +30,7 @@ import org.mockito.quality.Strictness;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
@@ -145,6 +146,44 @@ class CompraServiceTest {
 
         assertThat(resp.getStatusPagamento()).isEqualTo(StatusPagamento.PAGO);
         assertThat(resp.getPagoEm()).isNotNull();
+        assertThat(resp.getPagoPorNome()).isEqualTo("Operador");
+    }
+
+    // ─── Data da compra ────────────────────────────────────────
+
+    @Test
+    void semDataACompraFicaComAHoraAtual() {
+        // Relógio do teste: 02/12/2026 15:00 UTC
+        CompraResponse resp = service.registrar(compra(StatusPagamento.PENDENTE, item(1, "10", "12.00")));
+
+        assertThat(resp.getDataCompra()).isEqualTo(Instant.parse("2026-12-02T15:00:00Z"));
+        assertThat(gravadas.get(0).getCreatedAt()).isEqualTo(LocalDateTime.of(2026, 12, 2, 15, 0));
+    }
+
+    @Test
+    void compraDeDiaAnteriorEntraNoDiaEscolhido() {
+        CompraRequest r = compra(StatusPagamento.PENDENTE, item(1, "10", "12.00"));
+        r.setDataCompra(LocalDate.of(2026, 11, 30));
+
+        CompraResponse resp = service.registrar(r);
+
+        // Meio-dia de 30/11 em Brasília = 15:00 UTC; a entrada no estoque fica no mesmo dia
+        assertThat(resp.getDataCompra()).isEqualTo(Instant.parse("2026-11-30T15:00:00Z"));
+        assertThat(gravadas.get(0).getCreatedAt()).isEqualTo(LocalDateTime.of(2026, 11, 30, 15, 0));
+    }
+
+    @Test
+    void dataNoFuturoOuMuitoAntigaEhRecusada() {
+        CompraRequest futura = compra(StatusPagamento.PENDENTE, item(1, "10", "12.00"));
+        futura.setDataCompra(LocalDate.of(2026, 12, 3));
+        assertThatThrownBy(() -> service.registrar(futura))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("depois de hoje");
+
+        CompraRequest antiga = compra(StatusPagamento.PENDENTE, item(1, "10", "12.00"));
+        antiga.setDataCompra(LocalDate.of(2026, 11, 24));
+        assertThatThrownBy(() -> service.registrar(antiga))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("7 dias");
+        assertThat(gravadas).isEmpty();
     }
 
     @Test
@@ -220,6 +259,43 @@ class CompraServiceTest {
     }
 
     @Test
+    void operadorNaoCancelaCompraDeOutroUsuario() {
+        Compra c = compraRegistrada();
+        c.setUsuario(Usuario.builder().id(99L).nome("Outro").role(Role.OPERADOR).build());
+
+        assertThat(service.buscarPorId(5L).isPodeCancelar()).isFalse();
+        assertThatThrownBy(() -> service.cancelar(5L, null))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("administrador");
+        assertThat(c.getCancelada()).isFalse();
+        assertThat(cobre.getQuantidadeAtual()).isEqualByComparingTo("150");
+    }
+
+    @Test
+    void operadorNaoCancelaCompraDeOutroDia() {
+        Compra c = compraRegistrada();
+        // 01/12 às 20:00 em Brasília (23:00 UTC); hoje é 02/12
+        c.setCreatedAt(LocalDateTime.of(2026, 12, 1, 23, 0));
+
+        assertThatThrownBy(() -> service.cancelar(5L, null))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("mesmo dia");
+    }
+
+    @Test
+    void administradorCancelaQualquerCompra() {
+        Compra c = compraRegistrada();
+        c.setCreatedAt(LocalDateTime.of(2026, 11, 20, 12, 0));
+        Usuario admin = Usuario.builder().id(1L).nome("Admin").login("admin").role(Role.ADMIN).build();
+        when(authService.getAuthenticatedUsuario()).thenReturn(admin);
+
+        service.cancelar(5L, null);
+
+        assertThat(c.getCancelada()).isTrue();
+        assertThat(c.getCanceladaPor()).isSameAs(admin);
+    }
+
+    @Test
     void naoCancelaDuasVezes() {
         Compra c = compraRegistrada();
         c.setCancelada(true);
@@ -235,12 +311,97 @@ class CompraServiceTest {
     void marcarComoPagoGuardaADataEVoltarParaNaoPagoLimpa() {
         Compra c = compraRegistrada();
 
-        service.alterarPagamento(5L, StatusPagamento.PAGO);
+        CompraResponse paga = service.alterarPagamento(5L, StatusPagamento.PAGO);
         assertThat(c.getStatusPagamento()).isEqualTo(StatusPagamento.PAGO);
         assertThat(c.getPagoEm()).isNotNull();
+        assertThat(paga.getPagoPorNome()).isEqualTo("Operador");
 
         service.alterarPagamento(5L, StatusPagamento.PENDENTE);
         assertThat(c.getPagoEm()).isNull();
+        assertThat(c.getPagoPor()).isNull();
+    }
+
+    @Test
+    void pagarVariasMarcaTodasEGuardaQuemPagou() {
+        Compra a = Compra.builder().id(10L).statusPagamento(StatusPagamento.PENDENTE).cancelada(false)
+                .valorTotal(new BigDecimal("100.00")).usuario(operador).build();
+        Compra b = Compra.builder().id(11L).statusPagamento(StatusPagamento.PENDENTE).cancelada(false)
+                .valorTotal(new BigDecimal("50.00")).usuario(operador).build();
+        when(compraRepository.findByIdComLock(10L)).thenReturn(Optional.of(a));
+        when(compraRepository.findByIdComLock(11L)).thenReturn(Optional.of(b));
+        when(movimentacaoRepository.findByCompraIds(anyList())).thenReturn(List.of());
+
+        List<CompraResponse> pagas = service.pagarVarias(List.of(11L, 10L, 11L));
+
+        assertThat(pagas).hasSize(2);
+        assertThat(List.of(a, b)).allSatisfy(c -> {
+            assertThat(c.getStatusPagamento()).isEqualTo(StatusPagamento.PAGO);
+            assertThat(c.getPagoPor()).isSameAs(operador);
+            assertThat(c.getPagoEm()).isNotNull();
+        });
+    }
+
+    @Test
+    void pagarVariasComUmaCanceladaNaoAlteraNenhuma() {
+        Compra a = Compra.builder().id(10L).statusPagamento(StatusPagamento.PENDENTE).cancelada(false).build();
+        Compra b = Compra.builder().id(11L).statusPagamento(StatusPagamento.PENDENTE).cancelada(true).build();
+        when(compraRepository.findByIdComLock(10L)).thenReturn(Optional.of(a));
+        when(compraRepository.findByIdComLock(11L)).thenReturn(Optional.of(b));
+
+        assertThatThrownBy(() -> service.pagarVarias(List.of(10L, 11L)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("nº 11");
+        assertThat(a.getStatusPagamento()).isEqualTo(StatusPagamento.PENDENTE);
+    }
+
+    @Test
+    void pendentesSaoAgrupadasPorVendedorSemDiferenciarMaiusculas() {
+        when(compraRepository.findPendentes()).thenReturn(List.of(
+                Compra.builder().id(1L).vendedorNome("joão").chavePix("pix-antigo").valorTotal(new BigDecimal("100.00"))
+                        .dataCompra(LocalDateTime.of(2026, 11, 28, 12, 0)).build(),
+                Compra.builder().id(2L).vendedorNome("Maria").valorTotal(new BigDecimal("500.00"))
+                        .dataCompra(LocalDateTime.of(2026, 11, 29, 12, 0)).build(),
+                Compra.builder().id(3L).vendedorNome(" João ").chavePix("pix-novo").valorTotal(new BigDecimal("50.50"))
+                        .dataCompra(LocalDateTime.of(2026, 12, 1, 12, 0)).build(),
+                Compra.builder().id(4L).valorTotal(new BigDecimal("10.00"))
+                        .dataCompra(LocalDateTime.of(2026, 12, 1, 13, 0)).build()));
+
+        List<com.sucatanet.api.application.dto.PendenciaVendedor> grupos = service.pendentesPorVendedor();
+
+        assertThat(grupos).hasSize(3);
+        assertThat(grupos.get(0).getVendedorNome()).isEqualTo("Maria");
+        var joao = grupos.get(1);
+        assertThat(joao.getVendedorNome()).isEqualTo("João");
+        assertThat(joao.getChavePix()).isEqualTo("pix-novo");
+        assertThat(joao.getQuantidade()).isEqualTo(2);
+        assertThat(joao.getValor()).isEqualByComparingTo("150.50");
+        assertThat(joao.getCompraIds()).containsExactly(1L, 3L);
+        assertThat(joao.getDesde()).isEqualTo(Instant.parse("2026-11-28T12:00:00Z"));
+        assertThat(grupos.get(2).getVendedorNome()).isNull();
+    }
+
+    @Test
+    void ultimoPrecoPegaACompraMaisRecenteDeCadaMaterialEDoVendedor() {
+        Compra c = Compra.builder().id(1L).build();
+        MovimentacaoEstoque cobreHoje = MovimentacaoEstoque.builder().material(cobre).compra(c)
+                .precoUnitario(new BigDecimal("39.00")).createdAt(LocalDateTime.of(2026, 12, 2, 12, 0)).build();
+        MovimentacaoEstoque cobreOntem = MovimentacaoEstoque.builder().material(cobre).compra(c)
+                .precoUnitario(new BigDecimal("38.00")).createdAt(LocalDateTime.of(2026, 12, 1, 12, 0)).build();
+        MovimentacaoEstoque ferroAntes = MovimentacaoEstoque.builder().material(ferro).compra(c)
+                .precoUnitario(new BigDecimal("1.10")).createdAt(LocalDateTime.of(2026, 11, 30, 12, 0)).build();
+        when(movimentacaoRepository.findItensDeCompraRecentes(isNull(), any()))
+                .thenReturn(List.of(cobreHoje, cobreOntem, ferroAntes));
+        when(movimentacaoRepository.findItensDeCompraRecentes(eq("joão"), any()))
+                .thenReturn(List.of(cobreOntem));
+
+        var precos = service.ultimosPrecos(" João ");
+
+        assertThat(precos).hasSize(2);
+        assertThat(precos.get(0).getMaterialId()).isEqualTo(1L);
+        assertThat(precos.get(0).getPreco()).isEqualByComparingTo("39.00");
+        assertThat(precos.get(0).getPrecoVendedor()).isEqualByComparingTo("38.00");
+        assertThat(precos.get(1).getPreco()).isEqualByComparingTo("1.10");
+        assertThat(precos.get(1).getPrecoVendedor()).isNull();
     }
 
     @Test

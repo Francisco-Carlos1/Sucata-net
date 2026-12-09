@@ -118,6 +118,8 @@ export interface CompraItemRequest {
 export interface CompraRequest {
   vendedorNome?: string;
   chavePix?: string;
+  /** yyyy-MM-dd; vazio = agora */
+  dataCompra?: string;
   formaPagamento: FormaPagamento;
   statusPagamento: StatusPagamento;
   observacao?: string;
@@ -144,9 +146,16 @@ export interface Compra {
   totalKg: number;
   totalUn: number;
   observacao: string | null;
+  usuarioId: number;
   usuarioNome: string;
+  /** Momento da compra (pode ser de um dia anterior ao registro) */
+  dataCompra: string;
+  /** Quando foi registrada no sistema */
   createdAt: string;
   pagoEm: string | null;
+  pagoPorNome: string | null;
+  /** Se o usuário logado pode cancelar */
+  podeCancelar: boolean;
   cancelada: boolean;
   canceladaEm: string | null;
   canceladaPorNome: string | null;
@@ -168,6 +177,23 @@ export interface CompraFiltro {
 export interface ComprasPendentes {
   quantidade: number;
   valor: number;
+}
+
+export interface PendenciaVendedor {
+  vendedorNome: string | null;
+  chavePix: string | null;
+  quantidade: number;
+  valor: number;
+  desde: string;
+  compraIds: number[];
+}
+
+export interface UltimoPreco {
+  materialId: number;
+  preco: number | null;
+  data: string | null;
+  precoVendedor: number | null;
+  dataVendedor: string | null;
 }
 
 export interface VendedorSugestao {

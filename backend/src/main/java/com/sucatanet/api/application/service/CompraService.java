@@ -3,6 +3,8 @@ package com.sucatanet.api.application.service;
 import com.sucatanet.api.application.dto.CompraRequest;
 import com.sucatanet.api.application.dto.CompraResponse;
 import com.sucatanet.api.application.dto.ComprasPendentesResponse;
+import com.sucatanet.api.application.dto.PendenciaVendedor;
+import com.sucatanet.api.application.dto.UltimoPreco;
 import com.sucatanet.api.application.dto.VendedorSugestao;
 import com.sucatanet.api.domain.exception.BusinessException;
 import com.sucatanet.api.domain.exception.ResourceNotFoundException;
@@ -10,6 +12,7 @@ import com.sucatanet.api.domain.model.Compra;
 import com.sucatanet.api.domain.model.FormaPagamento;
 import com.sucatanet.api.domain.model.Material;
 import com.sucatanet.api.domain.model.MovimentacaoEstoque;
+import com.sucatanet.api.domain.model.Role;
 import com.sucatanet.api.domain.model.StatusPagamento;
 import com.sucatanet.api.domain.model.TipoMovimentacao;
 import com.sucatanet.api.domain.model.Usuario;
@@ -25,7 +28,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -42,6 +44,8 @@ public class CompraService {
     /** Máximo de compras devolvidas numa busca. */
     static final int LIMITE_LISTA = 500;
     private static final int LIMITE_SUGESTOES = 100;
+    /** Quantos dias para trás uma compra pode ser lançada. */
+    static final int DIAS_RETROATIVOS = 7;
 
     private final CompraRepository compraRepository;
     private final MovimentacaoEstoqueRepository movimentacaoRepository;
@@ -56,6 +60,7 @@ public class CompraService {
     @Transactional
     public CompraResponse registrar(CompraRequest request) {
         Usuario usuario = authService.getAuthenticatedUsuario();
+        LocalDateTime dataCompra = momentoDaCompra(request.getDataCompra());
 
         // Trava os materiais sempre na mesma ordem (por id) para duas compras simultâneas não se bloquearem
         Map<Long, Material> materiais = new TreeMap<>();
@@ -69,7 +74,9 @@ public class CompraService {
                 .statusPagamento(request.getStatusPagamento())
                 .observacao(limpar(request.getObservacao()))
                 .usuario(usuario)
-                .pagoEm(request.getStatusPagamento() == StatusPagamento.PAGO ? agoraUtc() : null)
+                .dataCompra(dataCompra)
+                .pagoEm(request.getStatusPagamento() == StatusPagamento.PAGO ? fuso.agoraUtc() : null)
+                .pagoPor(request.getStatusPagamento() == StatusPagamento.PAGO ? usuario : null)
                 .build());
 
         List<MovimentacaoEstoque> movimentacoes = new ArrayList<>();
@@ -85,7 +92,9 @@ public class CompraService {
 
         log.info("Compra nº {} registrada: {} itens, R$ {}, {}", compra.getId(), movimentacoes.size(), total,
                 compra.getStatusPagamento());
-        return CompraResponse.from(compra, movimentacoes);
+        CompraResponse resposta = CompraResponse.from(compra, movimentacoes);
+        resposta.setPodeCancelar(podeCancelar(compra, usuario));
+        return resposta;
     }
 
     /**
@@ -120,6 +129,7 @@ public class CompraService {
 
     @Transactional
     public CompraResponse alterarPagamento(Long id, StatusPagamento status) {
+        Usuario usuario = authService.getAuthenticatedUsuario();
         Compra compra = compraRepository.findByIdComLock(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Compra não encontrada: nº " + id));
         if (Boolean.TRUE.equals(compra.getCancelada())) {
@@ -127,9 +137,10 @@ public class CompraService {
         }
         if (compra.getStatusPagamento() != status) {
             compra.setStatusPagamento(status);
-            compra.setPagoEm(status == StatusPagamento.PAGO ? agoraUtc() : null);
+            compra.setPagoEm(status == StatusPagamento.PAGO ? fuso.agoraUtc() : null);
+            compra.setPagoPor(status == StatusPagamento.PAGO ? usuario : null);
             compraRepository.save(compra);
-            log.info("Compra nº {} marcada como {}", id, status);
+            log.info("Compra nº {} marcada como {} por {}", id, status, usuario.getLogin());
         }
         return buscarPorId(id);
     }
@@ -145,6 +156,10 @@ public class CompraService {
                 .orElseThrow(() -> new ResourceNotFoundException("Compra não encontrada: nº " + id));
         if (Boolean.TRUE.equals(compra.getCancelada())) {
             throw new BusinessException("Esta compra já foi cancelada.");
+        }
+        if (!podeCancelar(compra, usuario)) {
+            throw new BusinessException("Só o administrador pode cancelar esta compra. "
+                    + "Quem registrou a compra pode cancelar apenas no mesmo dia.");
         }
 
         // Sem carregar os materiais aqui: eles são lidos já travados logo abaixo, com o estoque atual
@@ -163,7 +178,7 @@ public class CompraService {
         }
 
         compra.setCancelada(true);
-        compra.setCanceladaEm(agoraUtc());
+        compra.setCanceladaEm(fuso.agoraUtc());
         compra.setCanceladaPor(usuario);
         compra.setMotivoCancelamento(limpar(motivo));
         compraRepository.save(compra);
@@ -178,6 +193,90 @@ public class CompraService {
         long quantidade = r[0] == null ? 0 : ((Number) r[0]).longValue();
         BigDecimal valor = r[1] == null ? BigDecimal.ZERO : new BigDecimal(r[1].toString());
         return new ComprasPendentesResponse(quantidade, valor.setScale(2, java.math.RoundingMode.HALF_UP));
+    }
+
+    /**
+     * Marca várias compras como pagas de uma vez (por exemplo, todas de um vendedor). Compras já
+     * pagas ficam como estão; se alguma estiver cancelada, nada é alterado.
+     */
+    @Transactional
+    public List<CompraResponse> pagarVarias(List<Long> ids) {
+        Usuario usuario = authService.getAuthenticatedUsuario();
+        List<Compra> compras = new ArrayList<>();
+        for (Long id : new java.util.TreeSet<>(ids)) {
+            Compra compra = compraRepository.findByIdComLock(id)
+                    .orElseThrow(() -> new ResourceNotFoundException("Compra não encontrada: nº " + id));
+            if (Boolean.TRUE.equals(compra.getCancelada())) {
+                throw new BusinessException("A compra nº " + id + " foi cancelada. Nenhuma compra foi marcada como paga.");
+            }
+            compras.add(compra);
+        }
+        LocalDateTime agora = fuso.agoraUtc();
+        int alteradas = 0;
+        for (Compra compra : compras) {
+            if (compra.getStatusPagamento() != StatusPagamento.PAGO) {
+                compra.setStatusPagamento(StatusPagamento.PAGO);
+                compra.setPagoEm(agora);
+                compra.setPagoPor(usuario);
+                compraRepository.save(compra);
+                alteradas++;
+            }
+        }
+        log.info("{} compras marcadas como pagas por {}: {}", alteradas, usuario.getLogin(), ids);
+        return comItens(compras, usuario);
+    }
+
+    /** Compras não pagas agrupadas por vendedor (nome sem diferenciar maiúsculas), maior valor primeiro. */
+    @Transactional(readOnly = true)
+    public List<PendenciaVendedor> pendentesPorVendedor() {
+        Map<String, PendenciaVendedor> grupos = new LinkedHashMap<>();
+        for (Compra c : compraRepository.findPendentes()) {
+            String nome = limpar(c.getVendedorNome());
+            String chave = nome == null ? "" : nome.toLowerCase(Locale.ROOT);
+            PendenciaVendedor g = grupos.computeIfAbsent(chave, k -> PendenciaVendedor.builder()
+                    .valor(BigDecimal.ZERO)
+                    .desde(FusoHorario.utcParaInstant(c.getDataCompra()))
+                    .compraIds(new ArrayList<>())
+                    .build());
+            // Lista vem da mais antiga para a mais nova: nome e Pix ficam os da compra mais recente
+            g.setVendedorNome(nome);
+            if (limpar(c.getChavePix()) != null) g.setChavePix(c.getChavePix().trim());
+            g.setQuantidade(g.getQuantidade() + 1);
+            g.setValor(g.getValor().add(c.getValorTotal()));
+            g.getCompraIds().add(c.getId());
+        }
+        return grupos.values().stream()
+                .sorted(java.util.Comparator.comparing(PendenciaVendedor::getValor).reversed())
+                .toList();
+    }
+
+    /**
+     * Último preço pago por material (compras não canceladas) e, com {@code vendedor}, o último
+     * pago a esse vendedor. Só materiais que já foram comprados aparecem.
+     */
+    @Transactional(readOnly = true)
+    public List<UltimoPreco> ultimosPrecos(String vendedor) {
+        Map<Long, UltimoPreco> porMaterial = new LinkedHashMap<>();
+        for (MovimentacaoEstoque m : movimentacaoRepository.findItensDeCompraRecentes(null, PageRequest.of(0, 2000))) {
+            porMaterial.computeIfAbsent(m.getMaterial().getId(), id -> UltimoPreco.builder()
+                    .materialId(id)
+                    .preco(m.getPrecoUnitario())
+                    .data(FusoHorario.utcParaInstant(m.getCreatedAt()))
+                    .build());
+        }
+        String nome = limpar(vendedor);
+        if (nome != null) {
+            java.util.Set<Long> vistos = new java.util.HashSet<>();
+            for (MovimentacaoEstoque m : movimentacaoRepository.findItensDeCompraRecentes(
+                    nome.toLowerCase(Locale.ROOT), PageRequest.of(0, 1000))) {
+                Long id = m.getMaterial().getId();
+                if (!vistos.add(id)) continue;
+                UltimoPreco u = porMaterial.computeIfAbsent(id, k -> UltimoPreco.builder().materialId(k).build());
+                u.setPrecoVendedor(m.getPrecoUnitario());
+                u.setDataVendedor(FusoHorario.utcParaInstant(m.getCreatedAt()));
+            }
+        }
+        return new ArrayList<>(porMaterial.values());
     }
 
     /** Vendedores já usados (mais recentes primeiro, sem repetir nome), com a última chave Pix de cada um. */
@@ -197,13 +296,47 @@ public class CompraService {
     }
 
     private List<CompraResponse> comItens(List<Compra> compras) {
+        return comItens(compras, authService.getAuthenticatedUsuario());
+    }
+
+    private List<CompraResponse> comItens(List<Compra> compras, Usuario usuario) {
         if (compras.isEmpty()) return List.of();
         Map<Long, List<MovimentacaoEstoque>> porCompra = movimentacaoRepository
                 .findByCompraIds(compras.stream().map(Compra::getId).toList()).stream()
                 .collect(Collectors.groupingBy(m -> m.getCompra().getId()));
         return compras.stream()
-                .map(c -> CompraResponse.from(c, porCompra.getOrDefault(c.getId(), List.of())))
+                .map(c -> {
+                    CompraResponse r = CompraResponse.from(c, porCompra.getOrDefault(c.getId(), List.of()));
+                    r.setPodeCancelar(podeCancelar(c, usuario));
+                    return r;
+                })
                 .toList();
+    }
+
+    /** Administrador cancela qualquer compra; o operador, só as que ele registrou, no mesmo dia. */
+    boolean podeCancelar(Compra compra, Usuario usuario) {
+        if (usuario == null || Boolean.TRUE.equals(compra.getCancelada())) return false;
+        if (usuario.getRole() == Role.ADMIN) return true;
+        boolean registrouEla = compra.getUsuario() != null && compra.getUsuario().getId() != null
+                && compra.getUsuario().getId().equals(usuario.getId());
+        LocalDateTime registro = compra.getCreatedAt();
+        return registrouEla && registro != null && fuso.paraLocal(registro).toLocalDate().equals(fuso.hoje());
+    }
+
+    /**
+     * Dia escolhido → momento gravado (UTC). Hoje (ou vazio) = agora; dia anterior = meio-dia
+     * daquele dia no horário de Brasília.
+     */
+    private LocalDateTime momentoDaCompra(LocalDate dia) {
+        LocalDate hoje = fuso.hoje();
+        if (dia == null || dia.equals(hoje)) return fuso.agoraUtc();
+        if (dia.isAfter(hoje)) {
+            throw new BusinessException("A data da compra não pode ser depois de hoje.");
+        }
+        if (dia.isBefore(hoje.minusDays(DIAS_RETROATIVOS))) {
+            throw new BusinessException("Só dá para lançar compras de até " + DIAS_RETROATIVOS + " dias atrás.");
+        }
+        return fuso.inicioDoDiaUtc(dia).plusHours(12);
     }
 
     /** "12" ou "nº 12" → 12; texto que não é número → nulo. */
@@ -217,9 +350,5 @@ public class CompraService {
         if (s == null) return null;
         String t = s.trim();
         return t.isEmpty() ? null : t;
-    }
-
-    private static LocalDateTime agoraUtc() {
-        return LocalDateTime.now(ZoneOffset.UTC);
     }
 }
