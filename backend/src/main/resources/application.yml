@@ -61,19 +61,25 @@ app:
     operador-password: ${SEED_OPERADOR_PASSWORD:Operador@2024Net}
   email:
     provider: ${APP_EMAIL_PROVIDER:log}
+    # Mostrar no log os links de senha quando o envio de e-mail está desligado (só no computador de desenvolvimento)
+    log-links: ${EMAIL_LOG_LINKS:false}
   frontend:
     url: ${APP_FRONTEND_URL:http://localhost:4200}
 
+# Documentação da API: desligada por padrão (em produção não deve ficar aberta na internet).
+# Para ligar no computador de desenvolvimento: SWAGGER_ENABLED=true
 springdoc:
   api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
     path: /v3/api-docs
   swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}
     path: /swagger-ui.html
     operations-sorter: method
 
 logging:
   level:
-    com.sucatanet.api: DEBUG
+    com.sucatanet.api: ${LOG_LEVEL:INFO}
     org.springframework.security: INFO
 
 # Actuator (Health Check for Docker)

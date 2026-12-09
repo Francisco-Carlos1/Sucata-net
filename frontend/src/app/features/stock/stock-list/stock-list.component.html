@@ -59,6 +59,8 @@
                     [attr.aria-label]="'Registrar saída de ' + m.nome">
               <span class="sinal" aria-hidden="true">−</span> Saída
             </button>
+            <button *ngIf="auth.isAdmin" class="btn btn-ghost btn-sm acertar" (click)="openSheet(m, 'ACERTO')"
+                    [attr.aria-label]="'Acertar o estoque de ' + m.nome">Acertar estoque</button>
           </div>
         </div>
       </div>
@@ -68,33 +70,35 @@
 
 <!-- Formulário de saída -->
 <div class="sheet-overlay" *ngIf="showSheet" (click)="closeSheet()"></div>
-<div class="sheet" *ngIf="showSheet" role="dialog" [attr.aria-label]="'Saída de ' + sheetMaterial?.nome">
+<div class="sheet" *ngIf="showSheet" role="dialog" [attr.aria-label]="(modo === 'ACERTO' ? 'Acertar estoque de ' : 'Saída de ') + sheetMaterial?.nome">
   <div class="sheet-handle"></div>
   <div class="sheet-body">
     <div class="sheet-head">
-      <h3 class="sheet-title">Saída · {{ sheetMaterial?.nome }}</h3>
+      <h3 class="sheet-title">{{ modo === 'ACERTO' ? 'Acertar estoque' : 'Saída' }} · {{ sheetMaterial?.nome }}</h3>
       <div class="sheet-atual">
         <span>Em estoque</span>
         <strong>{{ formatQty(sheetMaterial?.quantidadeAtual || 0) }} <small>{{ sheetMaterial ? unidade(sheetMaterial) : '' }}</small></strong>
       </div>
     </div>
     <div class="form-group">
-      <label class="form-label" for="qtd">Quantidade ({{ sheetMaterial ? unidade(sheetMaterial) : '' }})</label>
-      <input id="qtd" type="number" class="form-control" inputmode="decimal"
-             [(ngModel)]="sheetQuantity" placeholder="0" step="0.01" min="0.01" autofocus>
+      <label class="form-label" for="qtd">{{ modo === 'ACERTO' ? 'Quantidade contada no pátio' : 'Quantidade' }} ({{ sheetMaterial ? unidade(sheetMaterial) : '' }})</label>
+      <input id="qtd" type="text" class="form-control" inputmode="decimal" autocomplete="off"
+             [(ngModel)]="sheetQuantity" placeholder="0,00" autofocus>
     </div>
     <div class="form-group">
-      <label class="form-label" for="obs">Observação (opcional)</label>
-      <input id="obs" type="text" class="form-control" [(ngModel)]="sheetObs" placeholder="Ex: Venda para a fundição X">
+      <label class="form-label" for="obs">{{ modo === 'ACERTO' ? 'Motivo (obrigatório)' : 'Observação (opcional)' }}</label>
+      <input id="obs" type="text" class="form-control" [(ngModel)]="sheetObs" maxlength="300"
+             [placeholder]="modo === 'ACERTO' ? 'Ex: pesagem do pátio no fim do mês' : 'Ex: Venda para a fundição X'">
     </div>
-    <div class="sheet-preview" *ngIf="sheetQuantity && sheetMaterial">
+    <div class="sheet-preview" *ngIf="sheetMaterial && !(qtdDigitada !== qtdDigitada)">
       <span>Estoque: {{ formatQty(sheetMaterial.quantidadeAtual) }}</span>
-      <span>→ {{ formatQty(sheetMaterial.quantidadeAtual - (+sheetQuantity)) }}</span>
+      <span *ngIf="modo === 'SAIDA'">→ {{ formatQty(sheetMaterial.quantidadeAtual - qtdDigitada) }}</span>
+      <span *ngIf="modo === 'ACERTO'">→ {{ formatQty(qtdDigitada) }}
+        ({{ diferencaAcerto > 0 ? '+' : '' }}{{ formatQty(diferencaAcerto) }})</span>
     </div>
-    <button class="btn btn-block btn-lg btn-dark"
-            [disabled]="!sheetQuantity || +sheetQuantity <= 0 || sheetLoading"
-            (click)="submitMovement()">
-      {{ sheetLoading ? 'Registrando...' : 'Confirmar saída' }}
+    <p class="form-hint" *ngIf="modo === 'ACERTO'">Use depois de pesar o material no pátio. O custo médio não muda; o histórico guarda quem acertou e o motivo.</p>
+    <button class="btn btn-block btn-lg btn-dark" [disabled]="!podeConfirmar" (click)="submitMovement()">
+      {{ sheetLoading ? 'Registrando...' : modo === 'ACERTO' ? 'Confirmar acerto' : 'Confirmar saída' }}
     </button>
   </div>
 </div>

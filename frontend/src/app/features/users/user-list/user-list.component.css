@@ -199,3 +199,7 @@
     flex-shrink: 0;
   }
 }
+
+.link-acesso { padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-border-light);
+  font-family: monospace; font-size: var(--font-size-xs); overflow-wrap: anywhere; user-select: all; }
+.link-botoes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin: var(--space-3) 0; }

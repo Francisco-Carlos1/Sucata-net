@@ -100,10 +100,16 @@ class MovimentacaoServiceTest {
         verify(materialRepository).save(cobre);
     }
 
+    private void comoAdministrador() {
+        when(authService.getAuthenticatedUsuario())
+                .thenReturn(Usuario.builder().id(1L).nome("Admin").login("admin").role(Role.ADMIN).build());
+    }
+
     @Test
     void ajustePositivoSomaAoEstoqueSemAlterarOCustoMedio() {
         cobre.setCustoMedio(new BigDecimal("11.50"));
         stubFluxoFeliz();
+        comoAdministrador();
 
         service.registrar(request(TipoMovimentacao.AJUSTE_POSITIVO, "10"));
 
@@ -115,9 +121,30 @@ class MovimentacaoServiceTest {
     void saidaDeTodoOEstoqueZeraOSaldo() {
         stubFluxoFeliz();
 
-        service.registrar(request(TipoMovimentacao.AJUSTE_NEGATIVO, "100"));
+        service.registrar(request(TipoMovimentacao.SAIDA, "100"));
 
         assertThat(cobre.getQuantidadeAtual()).isEqualByComparingTo("0");
+    }
+
+    @Test
+    void operadorNaoAcertaOEstoque() {
+        when(authService.getAuthenticatedUsuario()).thenReturn(operador);
+
+        assertThatThrownBy(() -> service.registrar(request(TipoMovimentacao.AJUSTE_NEGATIVO, "10")))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("administrador");
+        assertThat(cobre.getQuantidadeAtual()).isEqualByComparingTo("100");
+    }
+
+    @Test
+    void acertoDeEstoqueSemMotivoEhRecusado() {
+        comoAdministrador();
+        MovimentacaoRequest r = request(TipoMovimentacao.AJUSTE_NEGATIVO, "10");
+        r.setObservacao("  ");
+
+        assertThatThrownBy(() -> service.registrar(r))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("motivo");
     }
 
     @Test

@@ -72,4 +72,45 @@ class UserServiceTest {
 
         assertThat(outro.getAtivo()).isTrue();
     }
+
+    // ─── Link de acesso para o administrador enviar ────────────
+
+    @Test
+    void usuarioSemSenhaRecebeLinkDePrimeiroAcesso() {
+        Usuario novo = usuario(3L, true);
+        novo.setEmail("u3@x.com");
+        when(usuarioRepository.findById(3L)).thenReturn(Optional.of(novo));
+
+        com.sucatanet.api.application.dto.LinkAcessoResponse link = service.gerarLinkAcesso(3L);
+
+        assertThat(link.getCaminho()).isEqualTo("/login/set-password");
+        assertThat(link.getValidadeHoras()).isEqualTo(48);
+        assertThat(link.getToken()).hasSizeGreaterThan(60);
+        verify(passwordResetTokenRepository).invalidateAllTokensForUsuario(novo);
+        verify(passwordResetTokenRepository).save(any());
+    }
+
+    @Test
+    void usuarioComSenhaRecebeLinkDeNovaSenhaMesmoSemEmail() {
+        Usuario antigo = usuario(4L, true);
+        antigo.setSenha("hash");
+        when(usuarioRepository.findById(4L)).thenReturn(Optional.of(antigo));
+        org.mockito.Mockito.doThrow(new RuntimeException("SMTP fora")).when(emailService)
+                .sendPasswordResetEmail(any(), any());
+
+        com.sucatanet.api.application.dto.LinkAcessoResponse link = service.gerarLinkAcesso(4L);
+
+        assertThat(link.getCaminho()).isEqualTo("/login/reset-password");
+        assertThat(link.getValidadeHoras()).isEqualTo(24);
+    }
+
+    @Test
+    void usuarioDesativadoNaoRecebeLink() {
+        when(usuarioRepository.findById(5L)).thenReturn(Optional.of(usuario(5L, false)));
+
+        assertThatThrownBy(() -> service.gerarLinkAcesso(5L))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("desativado");
+        verify(passwordResetTokenRepository, never()).save(any());
+    }
 }

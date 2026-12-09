@@ -1,0 +1,47 @@
+<div class="page-content fade-in">
+  <div class="container estreito">
+    <header class="page-head">
+      <h1 class="section-title">Minha conta</h1>
+    </header>
+
+    <section class="card bloco">
+      <div class="card-body">
+        <dl class="dados">
+          <div><dt>Nome</dt><dd>{{ auth.user?.nome }}</dd></div>
+          <div><dt>Login</dt><dd>{{ auth.user?.login }}</dd></div>
+          <div><dt>Perfil</dt><dd>{{ perfil }}</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="card bloco">
+      <form class="card-body" (ngSubmit)="salvar()" autocomplete="off">
+        <h2 class="bloco-titulo">Alterar minha senha</h2>
+        <!-- campo oculto para o navegador associar a senha ao login certo -->
+        <input type="text" name="username" [value]="auth.user?.login" autocomplete="username" hidden>
+        <div class="form-group">
+          <label class="form-label" for="atual">Senha atual</label>
+          <input id="atual" name="atual" class="form-control" [type]="mostrar ? 'text' : 'password'"
+                 autocomplete="current-password" [(ngModel)]="senhaAtual">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="nova">Nova senha</label>
+          <input id="nova" name="nova" class="form-control" [type]="mostrar ? 'text' : 'password'"
+                 autocomplete="new-password" [(ngModel)]="novaSenha">
+          <p class="form-hint">Pelo menos {{ minimo }} caracteres. Uma frase fácil de lembrar funciona bem.</p>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="confirmar">Repita a nova senha</label>
+          <input id="confirmar" name="confirmar" class="form-control" [type]="mostrar ? 'text' : 'password'"
+                 autocomplete="new-password" [(ngModel)]="confirmar">
+        </div>
+        <label class="mostrar"><input type="checkbox" name="mostrar" [(ngModel)]="mostrar"> Mostrar senhas</label>
+        <p class="form-error" *ngIf="erro" role="alert">{{ erro }}</p>
+        <button type="submit" class="btn btn-primary btn-block" [disabled]="salvando">
+          {{ salvando ? 'Salvando...' : 'Alterar senha' }}
+        </button>
+        <p class="form-hint">Depois de trocar, os outros celulares e computadores vão pedir login de novo.</p>
+      </form>
+    </section>
+  </div>
+</div>

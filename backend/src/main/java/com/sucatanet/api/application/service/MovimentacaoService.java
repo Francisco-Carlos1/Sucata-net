@@ -8,6 +8,7 @@ import com.sucatanet.api.domain.exception.ResourceNotFoundException;
 import com.sucatanet.api.domain.model.Compra;
 import com.sucatanet.api.domain.model.Material;
 import com.sucatanet.api.domain.model.MovimentacaoEstoque;
+import com.sucatanet.api.domain.model.Role;
 import com.sucatanet.api.domain.model.TipoMovimentacao;
 import com.sucatanet.api.domain.model.Usuario;
 import com.sucatanet.api.domain.repository.MaterialRepository;
@@ -45,6 +46,14 @@ public class MovimentacaoService {
         }
 
         Usuario usuario = authService.getAuthenticatedUsuario();
+        boolean ajuste = request.getTipo() == TipoMovimentacao.AJUSTE_POSITIVO
+                || request.getTipo() == TipoMovimentacao.AJUSTE_NEGATIVO;
+        if (ajuste && usuario.getRole() != Role.ADMIN) {
+            throw new BusinessException("Só o administrador pode acertar o estoque.");
+        }
+        if (ajuste && (request.getObservacao() == null || request.getObservacao().trim().length() < 3)) {
+            throw new BusinessException("Informe o motivo do acerto de estoque.");
+        }
         Material material = buscarComLock(request.getMaterialId());
         if (!material.getAtivo()) {
             throw new ResourceNotFoundException("Material está desativado");

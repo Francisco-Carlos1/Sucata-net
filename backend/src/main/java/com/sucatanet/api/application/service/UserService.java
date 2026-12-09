@@ -1,6 +1,7 @@
 package com.sucatanet.api.application.service;
 
 import com.sucatanet.api.application.dto.CreateUserRequest;
+import com.sucatanet.api.application.dto.LinkAcessoResponse;
 import com.sucatanet.api.application.dto.UsuarioResponse;
 import com.sucatanet.api.domain.model.PasswordResetToken;
 import com.sucatanet.api.domain.model.Usuario;
@@ -33,7 +34,7 @@ public class UserService {
     private String frontendUrl;
 
     @Transactional
-    public UsuarioResponse criarUsuario(CreateUserRequest request) {
+    public LinkAcessoResponse criarUsuario(CreateUserRequest request) {
         // Validate unique login
         if (usuarioRepository.existsByLoginIgnoreCase(request.getLogin())) {
             throw new IllegalArgumentException("Já existe um usuário com este login.");
@@ -56,12 +57,12 @@ public class UserService {
 
         usuarioRepository.save(usuario);
 
-        // Generate and send activation token
-        enviarTokenAtivacao(usuario);
+        // Gera o código de ativação (e tenta enviar por e-mail)
+        LinkAcessoResponse link = gerarLink(usuario);
 
         log.info("Usuário criado com sucesso: {} (login: {}, role: {})", usuario.getNome(), usuario.getLogin(), usuario.getRole());
 
-        return UsuarioResponse.fromEntity(usuario);
+        return link;
     }
 
     public List<UsuarioResponse> listarUsuarios() {
@@ -93,24 +94,39 @@ public class UserService {
         return UsuarioResponse.fromEntity(usuario);
     }
 
+    /**
+     * Gera um novo link de acesso para o usuário: de primeiro acesso, se ainda não criou a senha,
+     * ou de nova senha (quando esqueceu). Os links anteriores deixam de valer.
+     */
     @Transactional
-    public void reenviarAtivacao(Long id) {
+    public LinkAcessoResponse gerarLinkAcesso(Long id) {
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Usuário não encontrado."));
-
-        if (usuario.getSenha() != null) {
-            throw new IllegalArgumentException("Este usuário já ativou sua conta.");
-        }
-
         if (!usuario.getAtivo()) {
             throw new IllegalArgumentException("Este usuário está desativado.");
         }
-
-        enviarTokenAtivacao(usuario);
-        log.info("Link de ativação reenviado para: {} ({})", usuario.getNome(), usuario.getEmail());
+        LinkAcessoResponse link = gerarLink(usuario);
+        log.info("Link de {} gerado para: {}", usuario.getSenha() == null ? "ativação" : "nova senha", usuario.getLogin());
+        return link;
     }
 
-    private void enviarTokenAtivacao(Usuario usuario) {
+    private LinkAcessoResponse gerarLink(Usuario usuario) {
+        boolean primeiroAcesso = usuario.getSenha() == null;
+        int horas = primeiroAcesso ? 48 : 24;
+        String caminho = primeiroAcesso ? "/login/set-password" : "/login/reset-password";
+        String token = criarToken(usuario, horas);
+        String link = frontendUrl + caminho + "?token=" + token;
+        try {
+            if (primeiroAcesso) emailService.sendAccountActivationEmail(usuario.getEmail(), link, usuario.getNome());
+            else emailService.sendPasswordResetEmail(usuario.getEmail(), link);
+        } catch (RuntimeException e) {
+            // E-mail é opcional: o administrador ainda pode copiar o link na tela
+            log.warn("Não foi possível enviar o e-mail para {}: {}", usuario.getLogin(), e.getMessage());
+        }
+        return new LinkAcessoResponse(caminho, token, horas, UsuarioResponse.fromEntity(usuario));
+    }
+
+    private String criarToken(Usuario usuario, int horas) {
         // Invalidate all existing tokens for this user
         passwordResetTokenRepository.invalidateAllTokensForUsuario(usuario);
 
@@ -121,14 +137,11 @@ public class UserService {
         PasswordResetToken activationToken = PasswordResetToken.builder()
                 .tokenHash(tokenHash)
                 .usuario(usuario)
-                .expiryDate(LocalDateTime.now().plusHours(48)) // 48 hours for activation
+                .expiryDate(LocalDateTime.now().plusHours(horas))
                 .build();
 
         passwordResetTokenRepository.save(activationToken);
-
-        // Send activation email
-        String activationLink = frontendUrl + "/login/set-password?token=" + token;
-        emailService.sendAccountActivationEmail(usuario.getEmail(), activationLink, usuario.getNome());
+        return token;
     }
 
     private String hashToken(String token) {

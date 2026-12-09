@@ -218,6 +218,14 @@ export interface VendedorSugestao {
   chavePix: string | null;
 }
 
+/** Código para criar ou trocar a senha; a tela monta o link com o endereço do site. */
+export interface LinkAcesso {
+  caminho: string;
+  token: string;
+  validadeHoras: number;
+  usuario: UserResponse;
+}
+
 export interface DashboardData {
   totalMateriais: number;
   totalAlertas: number;

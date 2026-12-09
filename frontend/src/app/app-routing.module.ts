@@ -16,6 +16,7 @@ const routes: Routes = [
       { path: 'historico', loadChildren: () => import('./features/movements/movements.module').then(m => m.MovementsModule) },
       { path: 'materiais', loadChildren: () => import('./features/materials/materials.module').then(m => m.MaterialsModule) },
       { path: 'usuarios', loadChildren: () => import('./features/users/users.module').then(m => m.UsersModule) },
+      { path: 'conta', loadChildren: () => import('./features/account/account.module').then(m => m.AccountModule) },
       { path: 'relatorios', loadChildren: () => import('./features/reports/reports.module').then(m => m.ReportsModule) },
     ]
   },
