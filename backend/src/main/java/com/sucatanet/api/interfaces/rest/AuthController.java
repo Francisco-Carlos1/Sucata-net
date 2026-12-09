@@ -35,6 +35,12 @@ public class AuthController {
         return ResponseEntity.ok(authService.getCurrentUser());
     }
 
+    @PostMapping("/alterar-senha")
+    @Operation(summary = "Alterar minha senha", description = "Troca a senha do usuário logado e encerra as outras sessões")
+    public ResponseEntity<LoginResponse> alterarSenha(@Valid @RequestBody AlterarSenhaRequest request) {
+        return ResponseEntity.ok(authService.alterarSenha(request));
+    }
+
     @PostMapping("/forgot-password")
     @Operation(summary = "Solicitar recuperação de senha", description = "Gera um token seguro e envia por e-mail se o usuário existir")
     public ResponseEntity<MessageResponse> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {

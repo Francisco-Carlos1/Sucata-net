@@ -27,11 +27,10 @@ public class UserController {
     private final UserService userService;
 
     @PostMapping
-    @Operation(summary = "Criar usuário", description = "Cria um novo usuário e envia link de ativação por e-mail")
+    @Operation(summary = "Criar usuário", description = "Cria o usuário e devolve o link de primeiro acesso (também enviado por e-mail, se configurado)")
     public ResponseEntity<?> criar(@Valid @RequestBody CreateUserRequest request) {
         try {
-            UsuarioResponse usuario = userService.criarUsuario(request);
-            return ResponseEntity.status(HttpStatus.CREATED).body(usuario);
+            return ResponseEntity.status(HttpStatus.CREATED).body(userService.criarUsuario(request));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(new MessageResponse(e.getMessage()));
         }
@@ -54,12 +53,12 @@ public class UserController {
         }
     }
 
-    @PostMapping("/{id}/reenviar-ativacao")
-    @Operation(summary = "Reenviar ativação", description = "Reenvia o link de ativação por e-mail")
-    public ResponseEntity<?> reenviarAtivacao(@PathVariable Long id) {
+    @PostMapping("/{id}/link-acesso")
+    @Operation(summary = "Gerar link de acesso",
+            description = "Link de primeiro acesso ou de nova senha, para o administrador enviar ao usuário")
+    public ResponseEntity<?> linkAcesso(@PathVariable Long id) {
         try {
-            userService.reenviarAtivacao(id);
-            return ResponseEntity.ok(new MessageResponse("Link de ativação reenviado com sucesso."));
+            return ResponseEntity.ok(userService.gerarLinkAcesso(id));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(new MessageResponse(e.getMessage()));
         }

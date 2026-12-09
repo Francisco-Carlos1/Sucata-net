@@ -4,6 +4,7 @@ import com.sucatanet.api.application.dto.CancelamentoRequest;
 import com.sucatanet.api.application.dto.CompraRequest;
 import com.sucatanet.api.application.dto.CompraResponse;
 import com.sucatanet.api.application.dto.ComprasPendentesResponse;
+import com.sucatanet.api.application.dto.CorrecaoItemRequest;
 import com.sucatanet.api.application.dto.PagamentoRequest;
 import com.sucatanet.api.application.dto.PagarVariasRequest;
 import com.sucatanet.api.application.dto.PendenciaVendedor;
@@ -96,6 +97,14 @@ public class CompraController {
     public ResponseEntity<CompraResponse> pagamento(@PathVariable Long id,
                                                     @Valid @RequestBody PagamentoRequest request) {
         return ResponseEntity.ok(compraService.alterarPagamento(id, request.getStatusPagamento()));
+    }
+
+    @PutMapping("/{id}/itens/{movimentacaoId}")
+    @Operation(summary = "Corrigir item da compra",
+            description = "Corrige peso e/ou preço de um item. Estoque e custo médio mudam pela diferença; o histórico é mantido.")
+    public ResponseEntity<CompraResponse> corrigirItem(@PathVariable Long id, @PathVariable Long movimentacaoId,
+                                                       @Valid @RequestBody CorrecaoItemRequest request) {
+        return ResponseEntity.ok(compraService.corrigirItem(id, movimentacaoId, request));
     }
 
     @PostMapping("/{id}/cancelar")

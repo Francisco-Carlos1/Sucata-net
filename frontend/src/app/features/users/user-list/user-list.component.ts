@@ -1,7 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { UserService, NotificationService } from '../../../core/services';
-import { UserResponse } from '../../../core/models';
+import { LinkAcesso, UserResponse } from '../../../core/models';
+import { copiarTexto } from '../../purchases/compras-util';
 
 @Component({
   selector: 'app-user-list',
@@ -14,6 +15,9 @@ export class UserListComponent implements OnInit {
   showSheet = false;
   formLoading = false;
   form: FormGroup;
+  /** Link gerado para o administrador enviar ao usuário */
+  link: { nome: string; url: string; primeiroAcesso: boolean; horas: number } | null = null;
+  gerandoId: number | null = null;
 
   constructor(
     private userService: UserService,
@@ -60,11 +64,12 @@ export class UserListComponent implements OnInit {
     this.formLoading = true;
 
     this.userService.criar(this.form.value).subscribe({
-      next: () => {
-        this.notify.success('Usuário criado! Link de ativação enviado por e-mail.');
+      next: (res) => {
+        this.notify.success('Usuário criado! Envie o link de primeiro acesso para ele.');
         this.closeSheet();
         this.loadUsers();
         this.formLoading = false;
+        this.mostrarLink(res);
       },
       error: (err) => {
         this.notify.error(err.error?.mensagem || 'Erro ao criar usuário.');
@@ -87,15 +92,44 @@ export class UserListComponent implements OnInit {
     });
   }
 
-  reenviarAtivacao(user: UserResponse): void {
-    this.userService.reenviarAtivacao(user.id).subscribe({
-      next: (res) => {
-        this.notify.success(res.mensagem);
-      },
+  gerarLink(user: UserResponse): void {
+    const aviso = user.pendente
+      ? `Gerar um novo link de primeiro acesso para ${user.nome}? O link anterior deixa de valer.`
+      : `Gerar um link para ${user.nome} criar uma senha nova? A senha atual continua valendo até ele usar o link.`;
+    if (this.gerandoId || !confirm(aviso)) return;
+    this.gerandoId = user.id;
+    this.userService.linkAcesso(user.id).subscribe({
+      next: (res) => { this.gerandoId = null; this.mostrarLink(res); },
       error: (err) => {
-        this.notify.error(err.error?.mensagem || 'Erro ao reenviar ativação.');
+        this.gerandoId = null;
+        this.notify.error(err.error?.mensagem || 'Erro ao gerar o link.');
       }
     });
+  }
+
+  private mostrarLink(res: LinkAcesso): void {
+    this.link = {
+      nome: res.usuario.nome,
+      url: `${window.location.origin}${res.caminho}?token=${encodeURIComponent(res.token)}`,
+      primeiroAcesso: res.caminho === '/login/set-password',
+      horas: res.validadeHoras
+    };
+  }
+
+  get textoMensagem(): string {
+    if (!this.link) return '';
+    const acao = this.link.primeiroAcesso ? 'criar sua senha no SUCATA.net' : 'criar uma senha nova no SUCATA.net';
+    return `Olá, ${this.link.nome}! Use este link para ${acao} (vale por ${this.link.horas} horas):
+${this.link.url}`;
+  }
+
+  async copiarLink(): Promise<void> {
+    if (this.link && await copiarTexto(this.link.url)) this.notify.success('✓ Link copiado');
+    else this.notify.error('Não foi possível copiar. Selecione o link e copie.');
+  }
+
+  whatsappLink(): void {
+    window.open('https://wa.me/?text=' + encodeURIComponent(this.textoMensagem), '_blank', 'noopener');
   }
 
   getStatusLabel(user: UserResponse): string {

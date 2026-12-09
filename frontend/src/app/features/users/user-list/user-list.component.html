@@ -38,9 +38,9 @@
             <span class="badge badge-role">{{ getRoleLabel(user.role) }}</span>
           </div>
           <div class="user-actions">
-            <button *ngIf="user.pendente && user.ativo" class="btn btn-outline btn-sm" (click)="reenviarAtivacao(user)" title="Reenviar link de ativação">
-              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/></svg>
-              Reenviar
+            <button *ngIf="user.ativo" class="btn btn-outline btn-sm" (click)="gerarLink(user)" [disabled]="gerandoId === user.id"
+                    [title]="user.pendente ? 'Link para criar a senha' : 'Link para criar uma senha nova'">
+              {{ gerandoId === user.id ? '...' : user.pendente ? 'Link de acesso' : 'Nova senha' }}
             </button>
             <button class="btn btn-sm" [ngClass]="user.ativo ? 'btn-ghost-danger' : 'btn-outline'" (click)="toggleAtivo(user)">
               {{ user.ativo ? 'Desativar' : 'Ativar' }}
@@ -51,6 +51,28 @@
     </div>
   </div>
 </div>
+
+<!-- Link para enviar ao usuário -->
+<ng-container *ngIf="link">
+  <div class="sheet-overlay" (click)="link = null"></div>
+  <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-labelledby="titulo-link">
+    <div class="sheet-header">
+      <h3 id="titulo-link">{{ link.primeiroAcesso ? 'Link de primeiro acesso' : 'Link de nova senha' }}</h3>
+      <button class="btn-icon" (click)="link = null" aria-label="Fechar">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <p>Envie este link para <strong>{{ link.nome }}</strong>. Ele vale por {{ link.horas }} horas e só pode ser usado uma vez.</p>
+      <p class="link-acesso">{{ link.url }}</p>
+      <div class="link-botoes">
+        <button type="button" class="btn btn-primary" (click)="whatsappLink()">Enviar pelo WhatsApp</button>
+        <button type="button" class="btn btn-outline" (click)="copiarLink()">Copiar link</button>
+      </div>
+      <p class="form-hint">Quem tiver este link consegue definir a senha da conta: envie só para a própria pessoa.</p>
+    </div>
+  </div>
+</ng-container>
 
 <!-- Create User Sheet -->
 <ng-container *ngIf="showSheet">

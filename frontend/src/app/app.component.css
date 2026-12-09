@@ -139,3 +139,12 @@
   .desktop-only { display: flex !important; }
   .mobile-only { display: none !important; }
 }
+
+/* Conta e Sair ficam juntos à direita; em telas médias só o ícone da conta */
+.top-nav .conta-item { margin-left: auto; }
+.top-nav .conta-item + .logout-item { margin-left: 0; padding-left: var(--space-4); }
+@media (max-width: 1279px) {
+  .top-nav .conta-item .nav-label { display: none; }
+  .top-nav-container { gap: var(--space-4); }
+  .top-nav-links { gap: var(--space-3); }
+}

@@ -175,4 +175,57 @@ class AuthServiceTest {
         assertThat(admin.getTokenVersion()).isEqualTo(1L);
         assertThat(valido.getUsed()).isTrue();
     }
+
+    // ─── Alterar a própria senha ───────────────────────────────
+
+    private com.sucatanet.api.application.dto.AlterarSenhaRequest alterar(String atual, String nova) {
+        var r = new com.sucatanet.api.application.dto.AlterarSenhaRequest();
+        r.setSenhaAtual(atual);
+        r.setNovaSenha(nova);
+        return r;
+    }
+
+    private AuthService logadoComo(Usuario u) {
+        AuthService s = org.mockito.Mockito.spy(service);
+        org.mockito.Mockito.doReturn(u).when(s).getAuthenticatedUsuario();
+        return s;
+    }
+
+    @Test
+    void alterarSenhaTrocaEncerraOutrasSessoesEDevolveTokensNovos() {
+        admin.setSenha("hash-antigo");
+        when(passwordEncoder.matches("Antiga@123", "hash-antigo")).thenReturn(true);
+        when(passwordEncoder.matches("Nova@12345", "hash-antigo")).thenReturn(false);
+        when(passwordEncoder.encode("Nova@12345")).thenReturn("hash-novo");
+
+        LoginResponse r = logadoComo(admin).alterarSenha(alterar("Antiga@123", "Nova@12345"));
+
+        assertThat(admin.getSenha()).isEqualTo("hash-novo");
+        assertThat(admin.getTokenVersion()).isEqualTo(1L);
+        assertThat(tokenProvider.getTokenVersionFromToken(r.getAccessToken())).isEqualTo(1L);
+        assertThat(tokenProvider.getTokenVersionFromToken(r.getRefreshToken())).isEqualTo(1L);
+        verify(usuarioRepository).save(admin);
+    }
+
+    @Test
+    void alterarSenhaComSenhaAtualErradaNaoTroca() {
+        admin.setSenha("hash-antigo");
+        when(passwordEncoder.matches("errada", "hash-antigo")).thenReturn(false);
+
+        assertThatThrownBy(() -> logadoComo(admin).alterarSenha(alterar("errada", "Nova@12345")))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("senha atual");
+        assertThat(admin.getSenha()).isEqualTo("hash-antigo");
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    void novaSenhaIgualAAtualEhRecusada() {
+        admin.setSenha("hash-antigo");
+        when(passwordEncoder.matches("Antiga@123", "hash-antigo")).thenReturn(true);
+
+        assertThatThrownBy(() -> logadoComo(admin).alterarSenha(alterar("Antiga@123", "Antiga@123")))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("diferente");
+    }
 }

@@ -295,6 +295,120 @@ class CompraServiceTest {
         assertThat(c.getCanceladaPor()).isSameAs(admin);
     }
 
+    // ─── Corrigir item ─────────────────────────────────────────
+
+    private static com.sucatanet.api.application.dto.CorrecaoItemRequest correcao(String qtd, String preco, String motivo) {
+        var r = new com.sucatanet.api.application.dto.CorrecaoItemRequest();
+        r.setQuantidade(new BigDecimal(qtd));
+        r.setPrecoUnitario(new BigDecimal(preco));
+        r.setMotivo(motivo);
+        return r;
+    }
+
+    @Test
+    void corrigirPesoParaMaisSomaSoADiferencaEAjustaOCusto() {
+        Compra c = compraRegistrada();
+
+        service.corrigirItem(5L, 30L, correcao("60", "13.00", " balança errada "));
+
+        // Como se a compra tivesse sido de 60 kg: (100 × 10 + 60 × 13) ÷ 160 = 11,125
+        assertThat(cobre.getQuantidadeAtual()).isEqualByComparingTo("160");
+        assertThat(cobre.getCustoMedio()).isEqualByComparingTo("11.125");
+        assertThat(gravadas).hasSize(3); // entrada nova, ajuste que retira a antiga e a antiga marcada
+        MovimentacaoEstoque nova = gravadas.get(0);
+        assertThat(nova.getTipo()).isEqualTo(TipoMovimentacao.ENTRADA);
+        assertThat(nova.getQuantidade()).isEqualByComparingTo("60");
+        assertThat(nova.getCorrecao()).isTrue();
+        MovimentacaoEstoque ajuste = gravadas.get(1);
+        assertThat(ajuste.getTipo()).isEqualTo(TipoMovimentacao.AJUSTE_NEGATIVO);
+        assertThat(ajuste.getQuantidade()).isEqualByComparingTo("50");
+        assertThat(ajuste.getObservacao()).isEqualTo("Correção da compra nº 5: Cobre mel peso 50 → 60 kg. Motivo: balança errada");
+        assertThat(gravadas.get(2).getId()).isEqualTo(30L);
+        assertThat(gravadas.get(2).getSubstituida()).isTrue();
+
+        assertThat(c.getValorTotal()).isEqualByComparingTo("780.00");
+        assertThat(c.getCorrigidaPor()).isSameAs(operador);
+        assertThat(c.getCorrigidaEm()).isNotNull();
+    }
+
+    @Test
+    void corrigirSoOPrecoNaoMudaOEstoque() {
+        Compra c = compraRegistrada();
+
+        service.corrigirItem(5L, 30L, correcao("50", "15.00", null));
+
+        // (100 × 10 + 50 × 15) ÷ 150 = 11,6667
+        assertThat(cobre.getQuantidadeAtual()).isEqualByComparingTo("150");
+        assertThat(cobre.getCustoMedio()).isEqualByComparingTo("11.6667");
+        assertThat(c.getValorTotal()).isEqualByComparingTo("750.00");
+        assertThat(gravadas.get(1).getObservacao()).isEqualTo("Correção da compra nº 5: Cobre mel preço R$ 13,00 → R$ 15,00");
+    }
+
+    @Test
+    void naoDiminuiOPesoSeOMaterialJaSaiuDoEstoque() {
+        Compra c = compraRegistrada();
+        cobre.setQuantidadeAtual(new BigDecimal("30"));
+
+        assertThatThrownBy(() -> service.corrigirItem(5L, 30L, correcao("10", "13.00", null)))
+                .isInstanceOf(EstoqueInsuficienteException.class)
+                .hasMessageContaining("só restam 30 kg");
+        assertThat(cobre.getQuantidadeAtual()).isEqualByComparingTo("30");
+        assertThat(c.getValorTotal()).isEqualByComparingTo("650.00");
+        verify(movimentacaoRepository, never()).save(any());
+    }
+
+    @Test
+    void correcaoSemMudancaEhRecusada() {
+        compraRegistrada();
+
+        assertThatThrownBy(() -> service.corrigirItem(5L, 30L, correcao("50.00", "13", null)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Nada mudou");
+    }
+
+    @Test
+    void operadorNaoCorrigeCompraDeOutroUsuarioNemCancelada() {
+        Compra c = compraRegistrada();
+        c.setUsuario(Usuario.builder().id(99L).nome("Outro").role(Role.OPERADOR).build());
+        assertThatThrownBy(() -> service.corrigirItem(5L, 30L, correcao("60", "13.00", null)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("administrador");
+
+        c.setCancelada(true);
+        assertThatThrownBy(() -> service.corrigirItem(5L, 30L, correcao("60", "13.00", null)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("cancelada");
+        assertThat(cobre.getQuantidadeAtual()).isEqualByComparingTo("150");
+    }
+
+    @Test
+    void itemDeOutraCompraNaoEhEncontrado() {
+        compraRegistrada();
+
+        assertThatThrownBy(() -> service.corrigirItem(5L, 999L, correcao("60", "13.00", null)))
+                .isInstanceOf(com.sucatanet.api.domain.exception.ResourceNotFoundException.class);
+    }
+
+    @Test
+    void cancelarDepoisDeCorrigirDevolveOPesoCorrigido() {
+        Compra c = compraRegistrada();
+        service.corrigirItem(5L, 30L, correcao("60", "13.00", null));
+        // As movimentações da compra agora são as gravadas na correção
+        MovimentacaoEstoque antiga = gravadas.get(2);
+        MovimentacaoEstoque nova = gravadas.get(0);
+        nova.setId(31L);
+        when(movimentacaoRepository.findByCompraIdOrderByIdAsc(5L)).thenReturn(List.of(antiga, nova, gravadas.get(1)));
+        gravadas.clear();
+
+        service.cancelar(5L, null);
+
+        assertThat(cobre.getQuantidadeAtual()).isEqualByComparingTo("100");
+        assertThat(cobre.getCustoMedio()).isEqualByComparingTo("10.00");
+        assertThat(gravadas).hasSize(1);
+        assertThat(gravadas.get(0).getQuantidade()).isEqualByComparingTo("60");
+        assertThat(c.getCancelada()).isTrue();
+    }
+
     @Test
     void naoCancelaDuasVezes() {
         Compra c = compraRegistrada();

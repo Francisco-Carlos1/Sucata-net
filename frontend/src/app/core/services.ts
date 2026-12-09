@@ -7,7 +7,7 @@ import {
   MovimentacaoRequest, Movimentacao, DashboardData, Page, TipoMovimentacao,
   UserResponse, CreateUserRequest, RelatorioFiltro, RelatorioMovimentacoes, PosicaoEstoque,
   Compra, CompraRequest, CompraFiltro, ComprasPendentes, VendedorSugestao, StatusPagamento,
-  PendenciaVendedor, UltimoPreco,
+  PendenciaVendedor, UltimoPreco, CorrecaoItem, LinkAcesso,
   Coleta, ColetaRequest, StatusColeta
 } from './models';
 
@@ -33,6 +33,18 @@ export class AuthService {
 
   login(req: LoginRequest): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(`${API}/auth/login`, req).pipe(
+      tap(res => {
+        localStorage.setItem('accessToken', res.accessToken);
+        localStorage.setItem('refreshToken', res.refreshToken);
+        localStorage.setItem('usuario', JSON.stringify(res.usuario));
+        this.userSubject.next(res.usuario);
+      })
+    );
+  }
+
+  /** Troca a própria senha; este aparelho recebe tokens novos e continua conectado. */
+  alterarSenha(senhaAtual: string, novaSenha: string): Observable<LoginResponse> {
+    return this.http.post<LoginResponse>(`${API}/auth/alterar-senha`, { senhaAtual, novaSenha }).pipe(
       tap(res => {
         localStorage.setItem('accessToken', res.accessToken);
         localStorage.setItem('refreshToken', res.refreshToken);
@@ -174,6 +186,10 @@ export class CompraService {
     return this.http.patch<Compra>(`${API}/compras/${id}/pagamento`, { statusPagamento });
   }
 
+  corrigirItem(id: number, movimentacaoId: number, correcao: CorrecaoItem): Observable<Compra> {
+    return this.http.put<Compra>(`${API}/compras/${id}/itens/${movimentacaoId}`, correcao);
+  }
+
   cancelar(id: number, motivo?: string): Observable<Compra> {
     return this.http.post<Compra>(`${API}/compras/${id}/cancelar`, { motivo: motivo || null });
   }
@@ -217,16 +233,16 @@ export class UserService {
     return this.http.get<UserResponse[]>(`${API}/usuarios`);
   }
 
-  criar(req: CreateUserRequest): Observable<UserResponse> {
-    return this.http.post<UserResponse>(`${API}/usuarios`, req);
+  criar(req: CreateUserRequest): Observable<LinkAcesso> {
+    return this.http.post<LinkAcesso>(`${API}/usuarios`, req);
   }
 
   toggleAtivo(id: number): Observable<UserResponse> {
     return this.http.patch<UserResponse>(`${API}/usuarios/${id}/toggle-ativo`, {});
   }
 
-  reenviarAtivacao(id: number): Observable<{ mensagem: string }> {
-    return this.http.post<{ mensagem: string }>(`${API}/usuarios/${id}/reenviar-ativacao`, {});
+  linkAcesso(id: number): Observable<LinkAcesso> {
+    return this.http.post<LinkAcesso>(`${API}/usuarios/${id}/link-acesso`, {});
   }
 }
 

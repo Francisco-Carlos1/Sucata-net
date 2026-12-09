@@ -75,6 +75,30 @@ public class AuthService {
         }
     }
 
+    /**
+     * Troca a senha do usuário logado. As outras sessões (outros aparelhos) são encerradas;
+     * este aparelho recebe tokens novos e continua conectado.
+     */
+    @Transactional
+    public LoginResponse alterarSenha(AlterarSenhaRequest request) {
+        Usuario usuario = getAuthenticatedUsuario();
+        if (usuario.getSenha() == null || !passwordEncoder.matches(request.getSenhaAtual(), usuario.getSenha())) {
+            throw new BusinessException("A senha atual está incorreta.");
+        }
+        if (passwordEncoder.matches(request.getNovaSenha(), usuario.getSenha())) {
+            throw new BusinessException("A nova senha precisa ser diferente da atual.");
+        }
+        usuario.setSenha(passwordEncoder.encode(request.getNovaSenha()));
+        long versao = (usuario.getTokenVersion() != null ? usuario.getTokenVersion() : 0L) + 1;
+        usuario.setTokenVersion(versao);
+        usuarioRepository.save(usuario);
+        return LoginResponse.builder()
+                .accessToken(jwtTokenProvider.generateAccessToken(usuario.getLogin(), versao))
+                .refreshToken(jwtTokenProvider.generateRefreshToken(usuario.getLogin(), versao))
+                .usuario(UsuarioResponse.fromEntity(usuario))
+                .build();
+    }
+
     public LoginResponse refreshToken(RefreshTokenRequest request) {
         String refreshToken = request.getRefreshToken();
 

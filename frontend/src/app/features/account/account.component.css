@@ -1,0 +1,8 @@
+.estreito { max-width: 560px; }
+.page-head { padding: var(--space-4) 0; }
+.bloco { margin-bottom: var(--space-4); }
+.bloco-titulo { font-size: var(--font-size-lg); font-weight: 700; margin: 0 0 var(--space-4); }
+.dados { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin: 0; }
+.dados dt { font-size: var(--font-size-xs); color: var(--color-text-muted); }
+.dados dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.mostrar { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); font-size: var(--font-size-sm); }

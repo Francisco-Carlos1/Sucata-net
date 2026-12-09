@@ -29,6 +29,10 @@ public class MovimentacaoResponse {
     private String observacao;
     /** Compra que originou a movimentação, se houver. */
     private Long compraId;
+    /** Entrada de compra que foi corrigida depois (vale a entrada nova). */
+    private boolean substituida;
+    /** Movimentação gerada pela correção de um item de compra. */
+    private boolean correcao;
     private Instant createdAt;
 
     public static MovimentacaoResponse fromEntity(MovimentacaoEstoque mov) {
@@ -48,6 +52,8 @@ public class MovimentacaoResponse {
                         : mov.getQuantidade().multiply(mov.getPrecoUnitario()).setScale(2, java.math.RoundingMode.HALF_UP))
                 .observacao(mov.getObservacao())
                 .compraId(mov.getCompra() != null ? mov.getCompra().getId() : null)
+                .substituida(Boolean.TRUE.equals(mov.getSubstituida()))
+                .correcao(Boolean.TRUE.equals(mov.getCorrecao()))
                 .createdAt(FusoHorario.utcParaInstant(mov.getCreatedAt()))
                 .build();
     }

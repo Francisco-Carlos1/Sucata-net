@@ -72,6 +72,9 @@ services:
       # Server
       SERVER_PORT: 8080
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      # Só no computador de desenvolvimento: documentação da API e links de senha no log
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-true}
+      EMAIL_LOG_LINKS: ${EMAIL_LOG_LINKS:-true}
       # JVM
       JAVA_OPTS: ${JAVA_OPTS:--XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0}
       TZ: America/Sao_Paulo

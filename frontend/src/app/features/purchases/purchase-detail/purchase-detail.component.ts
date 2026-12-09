@@ -1,9 +1,9 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { CompraService, NotificationService } from '../../../core/services';
-import { Compra, nomeFormaPagamento } from '../../../core/models';
+import { Compra, CompraItem, nomeFormaPagamento } from '../../../core/models';
 import {
-  copiarTexto, dataCompraTexto, dataHoraBr, lancadaDepois, pesoTotal, qtdBr, textoComprovante, unidade
+  centavos, copiarTexto, dataCompraTexto, lerNumero, paraCampo, dataHoraBr, lancadaDepois, pesoTotal, qtdBr, textoComprovante, unidade
 } from '../compras-util';
 
 @Component({
@@ -28,6 +28,13 @@ export class PurchaseDetailComponent implements OnInit {
 
   mostrarCancelar = false;
   motivo = '';
+
+  /** Item sendo corrigido */
+  corrigindo: CompraItem | null = null;
+  novaQtd = '';
+  novoPreco = '';
+  motivoCorrecao = '';
+  erroCorrecao = '';
 
   readonly podeCompartilhar = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
@@ -81,6 +88,74 @@ export class PurchaseDetailComponent implements OnInit {
         this.notify.success(`Compra nº ${c.id} cancelada. O estoque foi devolvido.`);
       },
       error: err => this.falhou(err)
+    });
+  }
+
+  abrirCorrecao(item: CompraItem): void {
+    this.corrigindo = item;
+    this.novaQtd = paraCampo(item.quantidade);
+    this.novoPreco = paraCampo(item.precoUnitario);
+    this.motivoCorrecao = '';
+    this.erroCorrecao = '';
+    this.mostrarCancelar = false;
+    setTimeout(() => document.getElementById('caixa-corrigir')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  }
+
+  fecharCorrecao(): void {
+    this.corrigindo = null;
+  }
+
+  /** Valor do item com os números digitados (NaN se inválidos). */
+  get novoValorItem(): number {
+    const q = lerNumero(this.novaQtd), p = lerNumero(this.novoPreco);
+    return q > 0 && p >= 0 ? centavos(q * p) : NaN;
+  }
+
+  get novoTotal(): number {
+    if (!this.compra || !this.corrigindo || isNaN(this.novoValorItem)) return NaN;
+    return centavos(this.compra.valorTotal - this.corrigindo.valorTotal + this.novoValorItem);
+  }
+
+  get temPrevia(): boolean {
+    return !isNaN(this.novoTotal);
+  }
+
+  /** Diferença de peso em relação ao que foi lançado (para mostrar o efeito no estoque). */
+  get diferencaPeso(): number {
+    const q = lerNumero(this.novaQtd);
+    return this.corrigindo && q > 0 ? centavos(q - this.corrigindo.quantidade) : 0;
+  }
+
+  confirmarCorrecao(): void {
+    const c = this.compra, item = this.corrigindo;
+    if (!c || !item || this.salvando) return;
+    const q = lerNumero(this.novaQtd), p = lerNumero(this.novoPreco);
+    if (!(q > 0)) { this.erroCorrecao = 'Informe o peso (maior que zero).'; return; }
+    if (Math.abs(q * 100 - Math.round(q * 100)) > 1e-6) { this.erroCorrecao = 'Use no máximo 2 casas decimais no peso.'; return; }
+    if (!(p >= 0) || !this.novoPreco.trim()) { this.erroCorrecao = 'Informe o preço.'; return; }
+    if (centavos(q) === item.quantidade && centavos(p) === item.precoUnitario) {
+      this.erroCorrecao = 'Nada mudou: o peso e o preço são os mesmos.'; return;
+    }
+    if (c.statusPagamento === 'PAGO' && this.novoTotal !== c.valorTotal) {
+      const moeda = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      if (!confirm(`Esta compra já está paga. O total vai mudar de ${moeda(c.valorTotal)} para ${moeda(this.novoTotal)}: acerte a diferença com o vendedor. Continuar?`)) return;
+    }
+    this.salvando = true;
+    this.erroCorrecao = '';
+    this.compraService.corrigirItem(c.id, item.movimentacaoId, {
+      quantidade: centavos(q), precoUnitario: centavos(p), motivo: this.motivoCorrecao.trim() || undefined
+    }).subscribe({
+      next: nova => {
+        this.compra = nova;
+        this.salvando = false;
+        this.corrigindo = null;
+        this.acabouDeRegistrar = false;
+        this.notify.success('✓ Item corrigido. Estoque e custo médio atualizados.');
+      },
+      error: err => {
+        this.salvando = false;
+        this.erroCorrecao = err?.error?.mensagem || 'Não foi possível corrigir. Tente de novo.';
+      }
     });
   }
 

@@ -20,7 +20,8 @@ public interface CompraRepository extends JpaRepository<Compra, Long> {
     @Query("SELECT c FROM Compra c WHERE c.id = :id")
     Optional<Compra> findByIdComLock(@Param("id") Long id);
 
-    @Query("SELECT c FROM Compra c JOIN FETCH c.usuario LEFT JOIN FETCH c.canceladaPor LEFT JOIN FETCH c.pagoPor WHERE c.id = :id")
+    @Query("SELECT c FROM Compra c JOIN FETCH c.usuario LEFT JOIN FETCH c.canceladaPor LEFT JOIN FETCH c.pagoPor " +
+           "LEFT JOIN FETCH c.corrigidaPor WHERE c.id = :id")
     Optional<Compra> findDetalhe(@Param("id") Long id);
 
     /**
@@ -28,6 +29,7 @@ public interface CompraRepository extends JpaRepository<Compra, Long> {
      * procura no nome do vendedor e nos materiais; {@code numero} é o número exato da compra.
      */
     @Query("SELECT c FROM Compra c JOIN FETCH c.usuario LEFT JOIN FETCH c.canceladaPor LEFT JOIN FETCH c.pagoPor " +
+           "LEFT JOIN FETCH c.corrigidaPor " +
            "WHERE c.cancelada = :canceladas " +
            "AND (:inicio IS NULL OR c.dataCompra >= :inicio) " +
            "AND (:fim IS NULL OR c.dataCompra < :fim) " +

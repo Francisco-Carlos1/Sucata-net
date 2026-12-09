@@ -68,6 +68,14 @@ public class Compra {
     @JoinColumn(name = "pago_por_id")
     private Usuario pagoPor;
 
+    /** Última correção de item (quem e quando). */
+    @Column(name = "corrigida_em")
+    private LocalDateTime corrigidaEm;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "corrigida_por_id")
+    private Usuario corrigidaPor;
+
     @Column(nullable = false)
     @Builder.Default
     private Boolean cancelada = false;
