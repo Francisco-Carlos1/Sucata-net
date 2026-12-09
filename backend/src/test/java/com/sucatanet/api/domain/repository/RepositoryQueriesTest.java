@@ -220,4 +220,24 @@ class RepositoryQueriesTest {
         assertThat(movimentacaoRepository.findItensDeCompraRecentes("joão", PageRequest.of(0, 10)))
                 .singleElement().satisfies(m -> assertThat(m.getPrecoUnitario()).isEqualByComparingTo("38.00"));
     }
+
+    @Test
+    void itemSubstituidoPorCorrecaoSaiDoRelatorioEDoUltimoPreco() {
+        Compra compra = em.persist(Compra.builder().vendedorNome("Ana").formaPagamento(FormaPagamento.PIX)
+                .statusPagamento(StatusPagamento.PENDENTE).usuario(usuario).build());
+        MovimentacaoEstoque antiga = mov(cobre, TipoMovimentacao.ENTRADA, "10", "99.00");
+        antiga.setCompra(compra);
+        antiga.setSubstituida(true);
+        MovimentacaoEstoque nova = mov(cobre, TipoMovimentacao.ENTRADA, "12", "39.00");
+        nova.setCompra(compra);
+        nova.setCorrecao(true);
+        em.flush();
+        em.clear();
+
+        assertThat(movimentacaoRepository.findParaRelatorio(TipoMovimentacao.ENTRADA,
+                LocalDateTime.now().minusDays(1), LocalDateTime.now().plusDays(1), null))
+                .singleElement().satisfies(m -> assertThat(m.getQuantidade()).isEqualByComparingTo("12"));
+        assertThat(movimentacaoRepository.findItensDeCompraRecentes(null, PageRequest.of(0, 10)))
+                .singleElement().satisfies(m -> assertThat(m.getPrecoUnitario()).isEqualByComparingTo("39.00"));
+    }
 }

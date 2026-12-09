@@ -54,7 +54,7 @@ public interface MovimentacaoEstoqueRepository extends JpaRepository<Movimentaca
      */
     @Query("SELECT m FROM MovimentacaoEstoque m JOIN FETCH m.compra c " +
            "WHERE m.tipo = com.sucatanet.api.domain.model.TipoMovimentacao.ENTRADA " +
-           "AND c.cancelada = false AND m.precoUnitario IS NOT NULL " +
+           "AND c.cancelada = false AND m.substituida = false AND m.precoUnitario IS NOT NULL " +
            "AND (:vendedor IS NULL OR LOWER(TRIM(c.vendedorNome)) = :vendedor) " +
            "ORDER BY m.createdAt DESC, m.id DESC")
     List<MovimentacaoEstoque> findItensDeCompraRecentes(@Param("vendedor") String vendedor, Pageable pageable);
@@ -70,6 +70,7 @@ public interface MovimentacaoEstoqueRepository extends JpaRepository<Movimentaca
            "LEFT JOIN FETCH m.compra c " +
            "WHERE m.tipo = :tipo " +
            "AND (c IS NULL OR c.cancelada = false) " +
+           "AND m.substituida = false " +
            "AND m.createdAt >= :inicio AND m.createdAt < :fim " +
            "AND (:materialId IS NULL OR m.material.id = :materialId) " +
            "ORDER BY m.createdAt ASC, m.id ASC")

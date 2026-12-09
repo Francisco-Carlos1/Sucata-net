@@ -52,6 +52,16 @@ public class MovimentacaoEstoque {
     @JoinColumn(name = "compra_id")
     private Compra compra;
 
+    /** Item de compra que foi corrigido: sai do comprovante e dos relatórios (fica só no histórico). */
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean substituida = false;
+
+    /** Gerada pela correção de um item de compra (a entrada nova ou o ajuste que retira a antiga). */
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean correcao = false;
+
     /**
      * Momento da movimentação (UTC). Preenchido com a hora atual ao gravar; nas entradas de uma
      * compra lançada depois, recebe a data da compra para relatórios e Início ficarem no dia certo.

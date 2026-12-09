@@ -79,11 +79,18 @@ export interface Movimentacao {
   observacao?: string;
   /** Compra que originou a movimentação (entrada ou cancelamento) */
   compraId?: number | null;
+  /** Entrada de compra corrigida depois (vale a entrada nova) */
+  substituida?: boolean;
+  /** Gerada pela correção de um item de compra */
+  correcao?: boolean;
   createdAt: string;
 }
 
 /** Nome da movimentação para o Início e o Histórico. Entradas são compras. */
-export function rotuloMovimentacao(mov: Pick<Movimentacao, 'tipo' | 'compraId'>): string {
+export function rotuloMovimentacao(mov: Pick<Movimentacao, 'tipo' | 'compraId' | 'substituida' | 'correcao'>): string {
+  if (mov.compraId && mov.tipo === 'AJUSTE_NEGATIVO' && mov.correcao) return `Correção nº ${mov.compraId}`;
+  if (mov.compraId && mov.tipo === 'ENTRADA' && mov.substituida) return `Compra nº ${mov.compraId} (antes da correção)`;
+  if (mov.compraId && mov.tipo === 'ENTRADA' && mov.correcao) return `Compra nº ${mov.compraId} (corrigida)`;
   switch (mov.tipo) {
     case 'ENTRADA': return mov.compraId ? `Compra nº ${mov.compraId}` : 'Compra';
     case 'SAIDA': return 'Saída';
@@ -127,6 +134,8 @@ export interface CompraRequest {
 }
 
 export interface CompraItem {
+  /** Movimentação de entrada do item (usada para corrigir) */
+  movimentacaoId: number;
   materialId: number;
   materialNome: string;
   unidadeMedida: 'KG' | 'UN';
@@ -159,8 +168,16 @@ export interface Compra {
   cancelada: boolean;
   canceladaEm: string | null;
   canceladaPorNome: string | null;
+  corrigidaEm: string | null;
+  corrigidaPorNome: string | null;
   motivoCancelamento: string | null;
   itens: CompraItem[];
+}
+
+export interface CorrecaoItem {
+  quantidade: number;
+  precoUnitario: number;
+  motivo?: string;
 }
 
 export interface CompraFiltro {

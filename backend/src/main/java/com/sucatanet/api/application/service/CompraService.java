@@ -3,6 +3,7 @@ package com.sucatanet.api.application.service;
 import com.sucatanet.api.application.dto.CompraRequest;
 import com.sucatanet.api.application.dto.CompraResponse;
 import com.sucatanet.api.application.dto.ComprasPendentesResponse;
+import com.sucatanet.api.application.dto.CorrecaoItemRequest;
 import com.sucatanet.api.application.dto.PendenciaVendedor;
 import com.sucatanet.api.application.dto.UltimoPreco;
 import com.sucatanet.api.application.dto.VendedorSugestao;
@@ -164,7 +165,7 @@ public class CompraService {
 
         // Sem carregar os materiais aqui: eles são lidos já travados logo abaixo, com o estoque atual
         List<MovimentacaoEstoque> entradas = movimentacaoRepository.findByCompraIdOrderByIdAsc(id).stream()
-                .filter(m -> m.getTipo() == TipoMovimentacao.ENTRADA)
+                .filter(m -> m.getTipo() == TipoMovimentacao.ENTRADA && !Boolean.TRUE.equals(m.getSubstituida()))
                 .toList();
         Map<Long, Material> materiais = new TreeMap<>();
         entradas.stream().map(m -> m.getMaterial().getId()).sorted().distinct()
@@ -183,6 +184,56 @@ public class CompraService {
         compra.setMotivoCancelamento(limpar(motivo));
         compraRepository.save(compra);
         log.info("Compra nº {} cancelada por {}", id, usuario.getLogin());
+        return buscarPorId(id);
+    }
+
+    /**
+     * Corrige peso e/ou preço de um item da compra. Mesma regra do cancelamento para quem pode
+     * (administrador sempre; quem registrou, no mesmo dia). O total da compra é recalculado;
+     * a situação do pagamento não muda.
+     */
+    @Transactional
+    public CompraResponse corrigirItem(Long id, Long movimentacaoId, CorrecaoItemRequest request) {
+        Usuario usuario = authService.getAuthenticatedUsuario();
+        Compra compra = compraRepository.findByIdComLock(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Compra não encontrada: nº " + id));
+        if (Boolean.TRUE.equals(compra.getCancelada())) {
+            throw new BusinessException("Esta compra foi cancelada.");
+        }
+        if (!podeCancelar(compra, usuario)) {
+            throw new BusinessException("Só o administrador pode corrigir esta compra. "
+                    + "Quem registrou a compra pode corrigir apenas no mesmo dia.");
+        }
+
+        List<MovimentacaoEstoque> movs = movimentacaoRepository.findByCompraIdOrderByIdAsc(id);
+        MovimentacaoEstoque entrada = movs.stream()
+                .filter(m -> m.getId().equals(movimentacaoId) && m.getTipo() == TipoMovimentacao.ENTRADA
+                        && !Boolean.TRUE.equals(m.getSubstituida()))
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException("Item não encontrado nesta compra."));
+
+        BigDecimal novaQtd = request.getQuantidade();
+        BigDecimal novoPreco = request.getPrecoUnitario();
+        BigDecimal precoAntigo = entrada.getPrecoUnitario() != null ? entrada.getPrecoUnitario() : BigDecimal.ZERO;
+        if (novaQtd.compareTo(entrada.getQuantidade()) == 0 && novoPreco.compareTo(precoAntigo) == 0) {
+            throw new BusinessException("Nada mudou: o peso e o preço são os mesmos.");
+        }
+
+        Material material = movimentacaoService.buscarComLock(entrada.getMaterial().getId());
+        MovimentacaoEstoque nova = movimentacaoService.corrigirEntradaDeCompra(compra, entrada, material, usuario,
+                novaQtd, novoPreco, limpar(request.getMotivo()));
+
+        // Total = itens válidos de antes (sem o corrigido) + o item corrigido
+        BigDecimal total = movs.stream()
+                .filter(m -> m.getTipo() == TipoMovimentacao.ENTRADA && !Boolean.TRUE.equals(m.getSubstituida()))
+                .map(m -> CompraResponse.valorItem(m.getQuantidade(), m.getPrecoUnitario()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .add(CompraResponse.valorItem(nova.getQuantidade(), nova.getPrecoUnitario()));
+        compra.setValorTotal(total);
+        compra.setCorrigidaEm(fuso.agoraUtc());
+        compra.setCorrigidaPor(usuario);
+        compraRepository.save(compra);
+        log.info("Compra nº {}: item {} corrigido por {} (novo total R$ {})", id, movimentacaoId, usuario.getLogin(), total);
         return buscarPorId(id);
     }
 

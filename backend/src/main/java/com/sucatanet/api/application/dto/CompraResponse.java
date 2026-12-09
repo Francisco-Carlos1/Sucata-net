@@ -46,6 +46,8 @@ public class CompraResponse {
     private boolean cancelada;
     private Instant canceladaEm;
     private String canceladaPorNome;
+    private Instant corrigidaEm;
+    private String corrigidaPorNome;
     private String motivoCancelamento;
     private List<Item> itens;
 
@@ -54,6 +56,8 @@ public class CompraResponse {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class Item {
+        /** Movimentação de entrada deste item (usada para corrigir). */
+        private Long movimentacaoId;
         private Long materialId;
         private String materialNome;
         private String unidadeMedida;
@@ -65,8 +69,9 @@ public class CompraResponse {
     /** @param movimentacoes movimentações da compra; só as entradas viram itens. */
     public static CompraResponse from(Compra c, List<MovimentacaoEstoque> movimentacoes) {
         List<Item> itens = movimentacoes.stream()
-                .filter(m -> m.getTipo() == TipoMovimentacao.ENTRADA)
+                .filter(m -> m.getTipo() == TipoMovimentacao.ENTRADA && !Boolean.TRUE.equals(m.getSubstituida()))
                 .map(m -> Item.builder()
+                        .movimentacaoId(m.getId())
                         .materialId(m.getMaterial().getId())
                         .materialNome(m.getMaterial().getNome())
                         .unidadeMedida(m.getMaterial().getUnidadeMedida().name())
@@ -102,6 +107,8 @@ public class CompraResponse {
                 .cancelada(Boolean.TRUE.equals(c.getCancelada()))
                 .canceladaEm(FusoHorario.utcParaInstant(c.getCanceladaEm()))
                 .canceladaPorNome(c.getCanceladaPor() != null ? c.getCanceladaPor().getNome() : null)
+                .corrigidaEm(FusoHorario.utcParaInstant(c.getCorrigidaEm()))
+                .corrigidaPorNome(c.getCorrigidaPor() != null ? c.getCorrigidaPor().getNome() : null)
                 .motivoCancelamento(c.getMotivoCancelamento())
                 .itens(itens)
                 .build();

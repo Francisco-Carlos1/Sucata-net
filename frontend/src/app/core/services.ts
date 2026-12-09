@@ -7,7 +7,7 @@ import {
   MovimentacaoRequest, Movimentacao, DashboardData, Page, TipoMovimentacao,
   UserResponse, CreateUserRequest, RelatorioFiltro, RelatorioMovimentacoes, PosicaoEstoque,
   Compra, CompraRequest, CompraFiltro, ComprasPendentes, VendedorSugestao, StatusPagamento,
-  PendenciaVendedor, UltimoPreco,
+  PendenciaVendedor, UltimoPreco, CorrecaoItem,
   Coleta, ColetaRequest, StatusColeta
 } from './models';
 
@@ -172,6 +172,10 @@ export class CompraService {
 
   alterarPagamento(id: number, statusPagamento: StatusPagamento): Observable<Compra> {
     return this.http.patch<Compra>(`${API}/compras/${id}/pagamento`, { statusPagamento });
+  }
+
+  corrigirItem(id: number, movimentacaoId: number, correcao: CorrecaoItem): Observable<Compra> {
+    return this.http.put<Compra>(`${API}/compras/${id}/itens/${movimentacaoId}`, correcao);
   }
 
   cancelar(id: number, motivo?: string): Observable<Compra> {

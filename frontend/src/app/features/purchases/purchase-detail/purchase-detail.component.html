@@ -41,6 +41,8 @@
             </div>
             <div *ngIf="compra.pagoEm && !compra.cancelada"><dt>Pago em</dt>
               <dd>{{ dataHoraBr(compra.pagoEm) }}<ng-container *ngIf="compra.pagoPorNome"> por {{ compra.pagoPorNome }}</ng-container></dd></div>
+            <div *ngIf="compra.corrigidaEm"><dt>Corrigida em</dt>
+              <dd>{{ dataHoraBr(compra.corrigidaEm) }}<ng-container *ngIf="compra.corrigidaPorNome"> por {{ compra.corrigidaPorNome }}</ng-container></dd></div>
             <div><dt>Registrado por</dt><dd>{{ compra.usuarioNome }}<ng-container *ngIf="lancadaDepois(compra)">, em {{ dataHoraBr(compra.createdAt) }}</ng-container></dd></div>
             <div *ngIf="compra.observacao"><dt>Observação</dt><dd>{{ compra.observacao }}</dd></div>
           </dl>
@@ -51,7 +53,11 @@
             </thead>
             <tbody>
               <tr *ngFor="let i of compra.itens">
-                <td>{{ i.materialNome }}</td>
+                <td>
+                  {{ i.materialNome }}
+                  <button *ngIf="compra.podeCancelar" type="button" class="btn-link corrigir no-print"
+                          (click)="abrirCorrecao(i)" [attr.aria-label]="'Corrigir ' + i.materialNome">Corrigir</button>
+                </td>
                 <td class="text-right nowrap">{{ qtdBr(i.quantidade) }} {{ unidade(i.unidadeMedida) }}</td>
                 <td class="text-right nowrap">{{ i.precoUnitario | currency }}</td>
                 <td class="text-right nowrap">{{ i.valorTotal | currency }}</td>
@@ -90,10 +96,44 @@
 
         <a routerLink="/compras/nova" class="btn btn-neutral btn-block">+ Nova compra</a>
 
+        <div class="card caixa-cancelar" id="caixa-corrigir" *ngIf="corrigindo">
+          <div class="card-body">
+            <p><strong>Corrigir {{ corrigindo.materialNome }}</strong></p>
+            <p class="form-hint">Lançado: {{ qtdBr(corrigindo.quantidade) }} {{ unidade(corrigindo.unidadeMedida) }} × {{ corrigindo.precoUnitario | currency }} = {{ corrigindo.valorTotal | currency }}</p>
+            <div class="grade">
+              <div class="form-group">
+                <label class="form-label" for="nova-qtd">Peso certo ({{ unidade(corrigindo.unidadeMedida) }})</label>
+                <input id="nova-qtd" class="form-control" inputmode="decimal" autocomplete="off" [(ngModel)]="novaQtd">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="novo-preco">Preço certo (R$)</label>
+                <input id="novo-preco" class="form-control" inputmode="decimal" autocomplete="off" [(ngModel)]="novoPreco">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="motivo-correcao">Motivo (opcional)</label>
+              <input id="motivo-correcao" class="form-control" [(ngModel)]="motivoCorrecao" maxlength="200" placeholder="Ex: peso digitado errado">
+            </div>
+            <p class="previa" *ngIf="temPrevia">
+              Item: <strong>{{ novoValorItem | currency }}</strong> · Novo total da compra: <strong>{{ novoTotal | currency }}</strong>
+              <span *ngIf="diferencaPeso > 0"><br>Entram mais {{ qtdBr(diferencaPeso) }} {{ unidade(corrigindo.unidadeMedida) }} no estoque.</span>
+              <span *ngIf="diferencaPeso < 0"><br>Saem {{ qtdBr(-diferencaPeso) }} {{ unidade(corrigindo.unidadeMedida) }} do estoque.</span>
+            </p>
+            <p class="form-error" *ngIf="erroCorrecao" role="alert">{{ erroCorrecao }}</p>
+            <div class="grade">
+              <button class="btn btn-outline" (click)="fecharCorrecao()" [disabled]="salvando">Voltar</button>
+              <button class="btn btn-primary" (click)="confirmarCorrecao()" [disabled]="salvando">
+                {{ salvando ? 'Salvando...' : 'Salvar correção' }}
+              </button>
+            </div>
+            <p class="form-hint">O histórico guarda o valor antigo, o novo, quem corrigiu e quando.</p>
+          </div>
+        </div>
+
         <button *ngIf="compra.podeCancelar && !mostrarCancelar" class="btn btn-ghost btn-block perigo"
                 (click)="mostrarCancelar = true">Cancelar compra</button>
         <p class="form-hint centro" *ngIf="!compra.cancelada && !compra.podeCancelar">
-          Só o administrador pode cancelar esta compra.
+          Só o administrador pode corrigir ou cancelar esta compra.
         </p>
 
         <div class="card caixa-cancelar" *ngIf="mostrarCancelar">

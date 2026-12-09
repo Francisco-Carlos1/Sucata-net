@@ -51,7 +51,7 @@ public class MovimentacaoService {
         }
 
         MovimentacaoEstoque movimentacao = movimentar(material, usuario, request.getTipo(),
-                request.getQuantidade(), null, request.getObservacao(), null);
+                request.getQuantidade(), null, request.getObservacao(), null, false);
         return MovimentacaoResponse.fromEntity(movimentacao);
     }
 
@@ -66,7 +66,44 @@ public class MovimentacaoService {
         }
         material.aplicarCompra(quantidade, precoUnitario);
         return movimentar(material, usuario, TipoMovimentacao.ENTRADA, quantidade, precoUnitario,
-                observacaoDaCompra(compra), compra);
+                observacaoDaCompra(compra), compra, false);
+    }
+
+    /**
+     * Correção de um item de compra (peso e/ou preço). O histórico não é apagado: grava uma entrada
+     * nova com os valores certos, um ajuste que retira a quantidade antiga e marca a entrada antiga
+     * como substituída. Estoque e custo médio mudam só pela diferença.
+     * Recusa se, ao diminuir o peso, o estoque atual não cobrir a diferença (material já saiu).
+     */
+    public MovimentacaoEstoque corrigirEntradaDeCompra(Compra compra, MovimentacaoEstoque entrada, Material material,
+                                                       Usuario usuario, BigDecimal novaQuantidade,
+                                                       BigDecimal novoPreco, String motivo) {
+        if (!material.getAtivo()) {
+            throw new BusinessException("O material " + material.getNome() + " está desativado.");
+        }
+        BigDecimal antigaQuantidade = entrada.getQuantidade();
+        BigDecimal antigoPreco = entrada.getPrecoUnitario() != null ? entrada.getPrecoUnitario() : BigDecimal.ZERO;
+        BigDecimal estoqueFinal = material.getQuantidadeAtual().add(novaQuantidade).subtract(antigaQuantidade);
+        if (estoqueFinal.signum() < 0) {
+            String un = material.getUnidadeMedida().getDescricao();
+            throw new EstoqueInsuficienteException(String.format(
+                    "Não dá para diminuir o peso de %s para %s %s: parte do %s já saiu e só restam %s %s no estoque.",
+                    num(antigaQuantidade), num(novaQuantidade), un, material.getNome(),
+                    num(material.getQuantidadeAtual()), un));
+        }
+
+        // Primeiro soma a entrada nova e depois retira a antiga: o estoque nunca fica negativo no meio
+        material.aplicarCompra(novaQuantidade, novoPreco);
+        MovimentacaoEstoque nova = movimentar(material, usuario, TipoMovimentacao.ENTRADA, novaQuantidade, novoPreco,
+                observacaoDaCompra(compra), compra, true);
+        material.estornarCompra(antigaQuantidade, antigoPreco);
+        movimentar(material, usuario, TipoMovimentacao.AJUSTE_NEGATIVO, antigaQuantidade, null,
+                observacaoDaCorrecao(compra, material, antigaQuantidade, novaQuantidade, antigoPreco, novoPreco, motivo),
+                compra, true);
+
+        entrada.setSubstituida(true);
+        movimentacaoRepository.save(entrada);
+        return nova;
     }
 
     /**
@@ -86,7 +123,7 @@ public class MovimentacaoService {
         }
         material.estornarCompra(quantidade, entrada.getPrecoUnitario() != null ? entrada.getPrecoUnitario() : BigDecimal.ZERO);
         return movimentar(material, usuario, TipoMovimentacao.AJUSTE_NEGATIVO, quantidade, null,
-                "Cancelamento da compra nº " + compra.getId(), compra);
+                "Cancelamento da compra nº " + compra.getId(), compra, false);
     }
 
     public Material buscarComLock(Long materialId) {
@@ -97,7 +134,7 @@ public class MovimentacaoService {
     /** Grava a movimentação (imutável) com o saldo anterior e posterior e atualiza o estoque do material. */
     private MovimentacaoEstoque movimentar(Material material, Usuario usuario, TipoMovimentacao tipo,
                                            BigDecimal quantidade, BigDecimal precoUnitario,
-                                           String observacao, Compra compra) {
+                                           String observacao, Compra compra, boolean correcao) {
         BigDecimal quantidadeAnterior = material.getQuantidadeAtual();
         BigDecimal quantidadePosterior;
 
@@ -124,6 +161,7 @@ public class MovimentacaoService {
                 .precoUnitario(precoUnitario)
                 .observacao(observacao)
                 .compra(compra)
+                .correcao(correcao)
                 // Entrada de compra lançada depois fica no dia da compra; o resto, na hora atual
                 .createdAt(tipo == TipoMovimentacao.ENTRADA && compra != null ? compra.getDataCompra() : null)
                 .build());
@@ -135,6 +173,32 @@ public class MovimentacaoService {
                 tipo, quantidade, material.getUnidadeMedida().getDescricao(), material.getNome(),
                 quantidadeAnterior, quantidadePosterior);
         return movimentacao;
+    }
+
+    /** "Correção da compra nº 5: Cobre peso 10 → 12 kg, preço R$ 38,90 → R$ 39,00. Motivo: ..." */
+    private static String observacaoDaCorrecao(Compra compra, Material material, BigDecimal qAntes, BigDecimal qDepois,
+                                               BigDecimal pAntes, BigDecimal pDepois, String motivo) {
+        StringBuilder sb = new StringBuilder("Correção da compra nº ").append(compra.getId()).append(": ")
+                .append(material.getNome());
+        String un = material.getUnidadeMedida().getDescricao();
+        if (qAntes.compareTo(qDepois) != 0) {
+            sb.append(" peso ").append(num(qAntes)).append(" → ").append(num(qDepois)).append(' ').append(un);
+        }
+        if (pAntes.compareTo(pDepois) != 0) {
+            if (qAntes.compareTo(qDepois) != 0) sb.append(',');
+            sb.append(" preço ").append(moeda(pAntes)).append(" → ").append(moeda(pDepois));
+        }
+        if (motivo != null && !motivo.isBlank()) sb.append(". Motivo: ").append(motivo.trim());
+        String obs = sb.toString();
+        return obs.length() > 500 ? obs.substring(0, 500) : obs;
+    }
+
+    private static String num(BigDecimal v) {
+        return v.stripTrailingZeros().toPlainString().replace('.', ',');
+    }
+
+    private static String moeda(BigDecimal v) {
+        return "R$ " + v.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString().replace('.', ',');
     }
 
     private static String observacaoDaCompra(Compra compra) {
